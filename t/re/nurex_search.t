@@ -3228,6 +3228,67 @@ my @cases = (
 );
 PROG
                   'the name is needed if no known set has the character');
+
+    # An inverted class is not a list of alternatives, and keeps its letters
+    fresh_perl_is(<<'PROG' . $run, "ok\n", {},
+my @cases = (
+    ['^[^s\p{L}\p{IsAbsent}]s',       's',         'no match'],
+    ['^[^s\p{L}\p{IsAbsent}]s',       "\xDF",      'no match'],
+    ['^[^s\p{L}\p{IsAbsent}]s',       '1s',        'dies'],
+    ['^[^s\p{L}\p{IsAbsent}]{2}',     's',         'no match'],
+    ['^[^s\p{L}\p{IsAbsent}]{2}',     "\xDFs",     'no match'],
+    ['^[^s\p{L}\p{IsAbsent}]{2}',     '11',        'dies'],
+    ['^[^s\p{IsAbsent}]s',            's',         'no match'],
+    ['^[^s\p{IsAbsent}]s',            "\xDF",      'dies'],
+    ['^[^s\p{IsAbsent}]{2}',          's',         'no match'],
+    ['^[^s\p{IsAbsent}]{2}',          "\xDF",      'dies'],
+    ['^[^s\p{IsSoon}]s',              '1s',        '0,2'],
+    ['^[^s\p{IsSoon}]s',              "\xDFs",     '0,2'],
+    ['^[^s\p{IsSoon}]s',              'as',        'no match'],
+    ['^[^s\p{IsSoon}]{2}',            "1\xDF",     '0,2'],
+    ['^[^s\p{IsSoon}]{2}',            '1s',        'no match'],
+);
+PROG
+                  'an inverted class with a name that is looked up late');
+
+    # A named set and the written letter can both have a character. That is
+    # still one way to match it, or the failures double with each character.
+    # Match twice, as the first match can settle a name.
+    {
+        local $::TODO = 'a set and the letter both match the character';
+        fresh_perl_is(<<'PROG', "ok\n", {},
+use re 'nurex';
+no warnings 'once';
+my ($ways, @failed);
+for my $case (
+    ['[s\p{L}]',                        's'],
+    ['[s\p{L}\p{IsAbsent}]',            's'],
+    ['[s\p{L}\p{IsAbsent}]',            'S'],
+    ['[s\p{L}\p{IsAbsent}]',            "\x{17F}"],
+    ['[f\p{Lu}\p{IsAbsent}]',           'f'],
+    ['[s\p{L}\p{IsOther}]',             's'],
+    ['[s\p{IsSoon}]',                   's'],
+    ['[s\p{IsSoon}]',                   "\x{17F}"],
+    ['[s\p{IsSoon}\p{IsAbsent}]',       's'],
+    ['[s\p{L}\p{IsSoon}\p{IsAbsent}]',  's'],
+) {
+    my ($class, $character) = @$case;
+    my $rx = qr/^$class{10}(?{ $ways++ })(?!)/ii;
+    *IsSoon = sub { "73\n17F\n" };
+    *IsOther = sub { "31\n" };
+    for (1, 2) {
+        $ways = 0;
+        eval { ($character x 10) =~ $rx; 1 } or $ways = $@;
+        push @failed, sprintf "%s on %vX: %s\n", $class, $character, $ways
+            if $ways ne '1';
+    }
+    undef *IsSoon;
+    undef *IsOther;
+}
+print @failed ? @failed : "ok\n";
+PROG
+                      'a set and a letter of the class are one way to match');
+    }
 }
 
 # A name that has been defined by the time of the match counts as known, and
