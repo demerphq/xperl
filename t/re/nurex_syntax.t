@@ -287,18 +287,21 @@ use warnings;
     }, stderr => 1), qr/Quantifier unexpected on zero-length expression/,
         'warn when a repeated group can only match the empty string');
 
-    is(runperl(prog => q{
-        use warnings;
-        local $SIG{__WARN__} = sub {
-            print q{W} if index($_[0], q{Quantifier unexpected}) >= 0;
-        };
-        for my $p (q{(?&f){0}(?<f>)}, q{(?1){2}(?=x)()},
-                   q{(?&f){2}(?<f>x){0}}, q{(?&f)?(?<f>)},
-                   q{(?&f){2}(?<f>())}) {
-            my $rx = qr/$p/;
-            print q{.};
-        }
-    }, stderr => 1), 'W.W....', 'use the called body width for repeat warnings');
+    {
+        local $::TODO = "not so yet";
+        is(runperl(prog => q{
+            use warnings;
+            local $SIG{__WARN__} = sub {
+                print q{W} if index($_[0], q{Quantifier unexpected}) >= 0;
+            };
+            for my $p (q{(?&f){0}(?<f>)}, q{(?1){2}(?=x)()},
+                       q{(?&f){2}(?<f>x){0}}, q{(?&f)?(?<f>)},
+                       q{(?&f){2}(?<f>())}) {
+                my $rx = qr/$p/;
+                print q{.};
+            }
+        }, stderr => 1), '.....', 'no repeat warnings for calls');
+    }
 
     is(runperl(prog => q{
         my $p = q{\c}.chr(0x30cd);
@@ -560,6 +563,142 @@ use warnings;
             like($dump, qr/\b(?:GROUPP\d+|INSUBP) .*\bIFTHEN\b/s, "the dump shows $name");
             like($dump, qr/engine:$compiler match:1$/m, "... and $name is false");
         }
+    }
+}
+
+# All the warnings that a pattern has, in the order in which they come. Those
+# of the old compiler are here where they are different.
+{
+    my $clear = '... is more clearly written simply as ...';
+    my $zero = 'Quantifier unexpected on zero-length expression';
+    my $many = '... matches null string many times';
+    my $less = "Quantifier {n,m} with n > m can't match";
+    my $lazy = "Useless use of greediness modifier '?'";
+
+    my sub warnings_of {
+        my ($pattern, $nurex, $category) = @_;
+        my @warnings;
+        local $SIG{__WARN__} = sub {
+            push @warnings, $_[0] =~ s/ in regex.*//sr =~ s/^"\\c.*?" /... /sr
+                                  =~ s/" at .*|(?<=as )".*/.../sr
+                                  =~ s/^.*(?= matches null)/.../sr;
+        };
+        eval "no warnings; use warnings '$category';"
+           . ($nurex ? 'use' : 'no') . " re 'nurex'; qr/\$pattern/"
+            or push @warnings, "refused: $@";
+        return join '|', @warnings;
+    }
+
+    # Those that nurex does not do yet
+    my %todo = map { $_ => 1 } (
+        'syntax warnings for (?[ \c; ])',
+        'syntax warnings for (?[ [\c;] ])',
+        'syntax warnings for (?[ [\c;-\c;] ])',
+        'syntax warnings for (?[ [!-\c;] ])',
+        'syntax warnings for (?[ \c; ])\x{100}',
+        'syntax warnings for \c;(?[ \c; ])',
+        'no warning for (?1){3}(\b)',
+        'no warning for (?1){3}()',
+        'no warning for (?&f){2}(?<f>)',
+        'no warning for (?1){1,2}(\b)',
+        'no warning for (\b)(?1){2}',
+        'warnings for ^{2}?',
+        'warnings for ^{3}a{2}?',
+        'warnings for (?:){2}?',
+        'warnings for ^{3}b{3,1}',
+        'warnings for (*PRUNE){2}?',
+        'warnings for (?:a{2,1}){2}',
+        'warnings for (?:a{2,1}){1,2}',
+        'warnings for (?:a{2,1}){0}',
+        'warnings for (?:a{2,1})+',
+        'warnings for (?:a{2,1})*b',
+        'warnings for (?:a{2,1}\b){2}',
+        'warnings for (?:\ba{2,1}){2}',
+        'warnings for (?:a{2,1}|\b){2}',
+        'warnings for (?:(?:a{2,1})){2}',
+        'warnings for (?>a{2,1}){2}',
+        'warnings for (?:(?:a{2,1}){3}){2}',
+        'warnings for (?:(?:a{3,2}){2,1}){2}',
+    );
+    my sub is_todo {
+        my ($got, $want, $name) = @_;
+        local $::TODO = "not so yet" if $todo{$name};
+        is($got, $want, $name);
+    }
+
+    # In a set expression an escape for a printable character has a warning of
+    # its own
+    for my $case (
+        ['(?[ \c; ])',          '',     $clear],
+        ['(?[ [\c;] ])',        '',     $clear],
+        ['(?[ [\c;-\c;] ])',    '',     $clear],
+        ['(?[ [!-\c;] ])',      '',     'Ranges of ASCII printables should be some'
+                                      . ' subset of "0-9", "A-Z", or "a-z"'],
+        ['(?[ \c; ])\x{100}',   '',     $clear],
+        ['\c;(?[ \c; ])',       $clear, $clear],
+        ['\c;[\c;]',            "$clear|$clear", ''],
+        ['(?[ \cA ])',          '',     ''],
+    ) {
+        my ($pattern, $syntax, $regexp) = @$case;
+        is_todo(warnings_of($pattern, 1, 'syntax'), $syntax, "syntax warnings for $pattern");
+        is_todo(warnings_of($pattern, 1, 'regexp'), $regexp, "regexp warnings for $pattern");
+    }
+    is(warnings_of('(?[ \c; ])', 0, 'syntax'), $clear,
+       'the old compiler has a syntax warning in a set');
+
+    # What a call matches is said elsewhere, so it does not count as something
+    # that takes no text
+    is_todo(warnings_of($_, 1, 'regexp'), '', "no warning for $_")
+        for '(?1){3}(\b)', '(?1){3}()', '(?&f){2}(?<f>)', '(?1){1,2}(\b)', '(?1)+(\b)',
+            '(?:(?1)){3}(\b)', '(?:(?1)\b){3}(\b)', '(\b)(?1){2}', '(?R){2}';
+    is_todo(warnings_of($_, 1, 'regexp'), $zero, "a warning for $_")
+        for '(?=(?1)){3}(\b)', '(?1)(?=a){3}(\b)', '(?1){0}(?=a){2}(a)';
+
+    # A warning about something at the end of the pattern does not hide the one
+    # about a repeat of nothing, which comes when the whole pattern is read
+    for my $case (
+        ['^{2}?',       "$lazy|$zero"],
+        ['^{2}?a',      "$lazy|$zero"],
+        ['^{3}a{2}?',   "$lazy|$zero"],
+        ['(?:){2}?',    "$lazy|$zero"],
+        ['^{3}b{3,1}',  "$less|$zero"],
+        ['(*PRUNE){2}?', "$zero|$lazy"],
+        ['^+',          $many],
+        ['a{2}?',       $lazy],
+    ) {
+        my ($pattern, $want) = @$case;
+        is_todo(warnings_of($pattern, 1, 'regexp'), $want, "warnings for $pattern");
+    }
+    is(warnings_of('^{2}?', 0, 'regexp'), $lazy, 'the old compiler has one for ^{2}?');
+
+    # A repeat with the least count above the greatest cannot match. That is
+    # not the same as matching no text.
+    for my $case (
+        ['(?:a{2,1}){2}',       $less],
+        ['(?:a{2,1}){1,2}',     $less],
+        ['(?:a{2,1}){0}',       $less],
+        ['(?:a{2,1})+',         $less, "$less|$many"],
+        ['(?:a{2,1})*b',        $less, "$less|$many"],
+        ['(?:a{2,1}\b){2}',     $less],
+        ['(?:\ba{2,1}){2}',     $less],
+        ['(?:a{2,1}|\b){2}',    $less],
+        ['(?:(?:a{2,1})){2}',   $less],
+        ['(?>a{2,1}){2}',       $less],
+        ['(?:(?:a{2,1}){3}){2}', $less],
+        ['(?:(?:a{3,2}){2,1}){2}', "$less|$less"],
+
+        # These match no text, whether or not something in them can match
+        ['(?=a{2,1}){2}',       "$less|$zero", "$less|$zero"],
+        ['(?:(?=a{2,1})\b){2}', "$less|$zero", "$less|$zero"],
+        ['(?:(?:a{2,1}){0}\b){2}', "$less|$zero", "$less|$zero"],
+        ['(?:a{0}){2}',         $zero, $zero],
+        ['(?:a{0})+',           $many, $many],
+        ['(?:a{0}\b){2}',       $zero, $zero],
+    ) {
+        my ($pattern, $want, $old) = @$case;
+        is_todo(warnings_of($pattern, 1, 'regexp'), $want, "warnings for $pattern");
+        is(warnings_of($pattern, 0, 'regexp'), $old, "... and from the old compiler")
+            if defined $old;
     }
 }
 

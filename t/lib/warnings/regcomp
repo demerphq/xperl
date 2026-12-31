@@ -56,7 +56,7 @@ Unmatched [ in regex; marked by <-- HERE in m/abc[ <-- HERE ﬁ[.00./ at - line 
 ########
 # NAME perl qr/(?[[[:word]]])/ XXX Why is 'syntax' lc?
 # OPTION fatal
-use warnings;
+use warnings; no re 'nurex';
 qr/(?[[[:word]]])/;
 EXPECT
 Assuming NOT a POSIX class since there is no terminating ':' in regex; marked by <-- HERE in m/(?[[[:word <-- HERE ]]])/ at - line 3.
@@ -64,7 +64,7 @@ Unexpected ']' with no following ')' in (?[... in regex; marked by <-- HERE in m
 ########
 # NAME qr/(?[ [[:digit: ])/
 # OPTION fatal
-use warnings;
+use warnings; no re 'nurex';
 qr/(?[[[:digit: ])/;
 EXPECT
 Assuming NOT a POSIX class since no blanks are allowed in one in regex; marked by <-- HERE in m/(?[[[:digit: ] <-- HERE )/ at - line 3.
@@ -72,11 +72,22 @@ syntax error in (?[...]) in regex; marked by <-- HERE in m/(?[[[:digit: ]) <-- H
 ########
 # NAME qr/(?[ [:digit: ])/
 # OPTION fatal
-use warnings;
+use warnings; no re 'nurex';
 qr/(?[[:digit: ])/
 EXPECT
 Assuming NOT a POSIX class since no blanks are allowed in one in regex; marked by <-- HERE in m/(?[[:digit: ] <-- HERE )/ at - line 3.
 syntax error in (?[...]) in regex; marked by <-- HERE in m/(?[[:digit: ]) <-- HERE / at - line 3.
+########
+# NAME qr/(?[[[:word]]])/ and qr/(?[ [:digit: ])/ with nurex
+use warnings; use re 'nurex';
+for my $pattern ('(?[[[:word]]])', '(?[[[:digit: ])', '(?[[:digit: ])') {
+    eval { qr/$pattern/ };
+    print STDERR $@;
+}
+EXPECT
+Malformed POSIX class in regex set in regex; marked by <-- HERE in m/(?[[[ <-- HERE :word]]])/ at - line 3.
+Malformed POSIX class in regex set in regex; marked by <-- HERE in m/(?[[[ <-- HERE :digit: ])/ at - line 3.
+Malformed POSIX class in regex set in regex; marked by <-- HERE in m/(?[ <-- HERE [:digit: ])/ at - line 3.
 ########
 # NAME [perl #126141]
 # OPTION fatal

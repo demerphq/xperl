@@ -129,23 +129,120 @@ check("a class that as a whole is a POSIX form",
     [ '[:[:alpha:]]', '---' ],
 );
 
-check("nearly a POSIX form",
+check_both("nearly a POSIX form",
     [ '[[:alpha]]',    'wee', 'Assuming NOT a POSIX class since' ],
     [ '[[ALPHA:]]',    'wee', 'Assuming NOT a POSIX class since' ],
     [ '[[ :alpha:]]',  'wee', 'Assuming NOT a POSIX class since' ],
     [ '[[^:alpha:]]',  'wee', 'Assuming NOT a POSIX class since' ],
     [ '[alpha:]',      'wee', 'Assuming NOT a POSIX class since' ],
-    [ '[^:alpha:]',    'wee', 'POSIX syntax [: :] belongs inside' ],
-    [ '[:alpha]',      'wee', 'POSIX syntax [: :] belongs inside' ],
     [ '[[:alpha:]x[:digit]a]',
                        'wee', 'Assuming NOT a POSIX class since' ],
-
-    # These could as well be meant
-    [ '[foo:alpha]',   'www', 'Assuming NOT a POSIX class since' ],
-    [ '[[=alpha]',     'www', 'Assuming NOT a POSIX class since' ],
-    [ '[[alpha]',      'www', 'Assuming NOT a POSIX class since' ],
     [ '[[:alphabet]',  '---' ],
 );
+
+# The old compiler goes by how much of the text would have to be edited. Nurex
+# has a rule. The whole class is a mistake if it is [:TEXT:], [.TEXT.] or
+# [=TEXT=]. Otherwise there has to be the name of a POSIX class behind a '[',
+# with a ':' before it or a ":]" after it.
+{
+    my $outside = 'belongs inside character classes';
+    my $near = 'Assuming NOT a POSIX class since';
+
+    # Another warning, about the ']' that is left over
+    my $bracket = "Unescaped literal ']'";
+
+    local $compiler = "no re 'nurex';";
+    check("nearly a POSIX form, with the old compiler",
+        [ '[^:alpha:]',        'wee', "POSIX syntax [: :] $outside" ],
+        [ '[:alpha]',          'wee', "POSIX syntax [: :] $outside" ],
+        [ '[:ALpha]',          'wee', "POSIX syntax [: :] $outside" ],
+        [ '[:alpha[:digit:]]', 'wee', "POSIX syntax [: :] $outside" ],
+        [ '[:alpha42]',        '---' ],
+        [ '[:[x:]',            '---' ],
+        [ '[\[:alpha]',        'www', $near ],
+        [ '[.].]',             'www', "POSIX syntax [. .] $outside" ],
+        [ '[=]=]',             'www', "POSIX syntax [= =] $outside" ],
+        [ '[;upper;]',         'wee', "POSIX syntax [; ;] $outside" ],
+        [ '[;;]',              'wee', "POSIX syntax [; ;] $outside" ],
+        [ '[foo:alpha]',       'www', $near ],
+        [ '[[=alpha]',         'www', $near ],
+        [ '[[=alpha]]',        'www', $near ],
+        [ '[[alpha]',          'www', $near ],
+    );
+
+    $compiler = "use re 'nurex';";
+    check("the whole class is a POSIX form, with nurex",
+        [ '[:[x:]',            'wee', "POSIX syntax [: :] $outside" ],
+        [ '[:[=x:]',           'wee', "POSIX syntax [: :] $outside", 'strict lint' ],
+        [ '[: alpha:]',        'wee', "POSIX syntax [: :] $outside" ],
+        [ '[:alpha :]',        'wee', "POSIX syntax [: :] $outside" ],
+        [ '[:\d:]',            'wee', "POSIX syntax [: :] $outside" ],
+        [ '[::]',              'wee', "POSIX syntax [: :] $outside" ],
+        [ '[:alpha:]\x{100}',  'wee', "POSIX syntax [: :] $outside" ],
+        [ '(?xx)[:alpha:]',    'wee', "POSIX syntax [: :] $outside" ],
+        [ '(?xx)[ :foo:]',     '---' ],
+        [ '[^:foo:]',          '---' ],
+        [ '[:]',               '---' ],
+        [ '[.foo:]',           '---' ],
+
+        # The first ']' ends the class or the POSIX class in it
+        [ '[.].]',             '-ww', $bracket, 'default strict lint' ],
+        [ '[=]=]',             '-ww', $bracket, 'default strict lint' ],
+        [ '[:a[:digit:]]',     '---' ],
+        [ '[:a[:digit:]:]',    '---' ],
+        [ '[:\]:]',            '---' ],
+        [ '[;upper;]',         '---', undef, 'default strict lint' ],
+        [ '[;;]',              '---', undef, 'default strict lint' ],
+        [ '[;;]\x{100}',       '---', undef, 'default strict lint' ],
+    );
+    check("nearly a POSIX form, with nurex",
+        [ '[:alpha]',          'wee', $near, 'default strict lint' ],
+        [ '[:ALpha]',          'wee', $near, 'default strict lint' ],
+        [ '[:alpha42]',        'wee', $near, 'default strict lint' ],
+        [ '[:alpha:42]',       'wee', $near, 'default strict lint' ],
+        [ '[^:alpha:]',        'wee', $near, 'default strict lint' ],
+        [ '[ ^:^ alpha]',      'wee', $near ],
+        [ '[:alpha[:digit:]]', 'wee', $near, 'default strict lint' ],
+        [ '[\\\\[:alpha]',     'wee', $near ],
+        [ '[!-[:alpha]',       'wee', $near ],
+        [ '[:alpha\d]',        'wee', $near, 'default strict lint' ],
+        [ '[:alpha]\x{100}',   'wee', $near, 'default strict lint' ],
+        [ '(?xx)[ : alpha ]',  'wee', $near, 'default strict lint' ],
+        [ '[:alpha\p{IsNotThereYet}]', 'wee', $near, 'default strict lint' ],
+        [ '[x[:alpha\p{IsNotThereYet}]', 'wee', $near ],
+
+        # An escaped '[' begins nothing
+        [ '[\[:alpha]',        '---', undef, 'default strict lint' ],
+        [ '[\[alpha:]',        '---', undef, 'default strict lint' ],
+
+        # Only a ':' counts, and only next to the name
+        [ '[foo:alpha]',       '---', undef, 'default strict lint' ],
+        [ '[foo:alpha:]',      '---', undef, 'default strict lint' ],
+        [ '[[=alpha]',         '---', undef, 'default strict lint' ],
+        [ '[[=alpha]]',        '-ww', $bracket, 'default strict lint' ],
+        [ '[[.alpha]]',        '-ww', $bracket, 'default strict lint' ],
+        [ '[[alpha]',          '---', undef, 'default strict lint' ],
+        [ '[[;alpha;]]',       '-ww', $bracket, 'default strict lint' ],
+        [ '[[alpha :]]',       '-ww', $bracket, 'default strict lint' ],
+
+        # A name has to be a whole word, and to be right
+        [ '[[:alhpa]]',        '-ww', $bracket, 'default strict lint' ],
+        [ '[:alphax]',         '---', undef, 'default strict lint' ],
+        [ '[xalpha:]',         '---', undef, 'default strict lint' ],
+        [ '[[: a l p h a]]',   '-ww', $bracket, 'default strict lint' ],
+        [ "[:\xa0alpha]",      '---', undef, 'default strict lint' ],
+    );
+    check("nearly a POSIX form in a set, with nurex",
+        [ '(?[ [:alpha] ])',   'eee', 'Malformed POSIX class in regex set' ],
+        [ '(?[ [[:ALPHA]] ])', 'eee', 'Malformed POSIX class in regex set' ],
+        [ '(?[ [[=alpha]] ])', 'eee', q{Unexpected ']' with no following ')'} ],
+        [ '(?[ [[=alpha] ])',  '---', undef, 'default strict lint' ],
+        [ '(?[ [[alpha] ])',   '---', undef, 'default strict lint' ],
+        [ '(?[ [[:alhpa] ])',  '---', undef, 'default strict lint' ],
+        [ '(?[ [;upper;] ])',  '---', undef, 'default strict lint' ],
+        [ '(?[ [\[:alpha] ])', '---', undef, 'default strict lint' ],
+    );
+}
 
 # In a set expression the old compiler takes it as a list of characters
 {

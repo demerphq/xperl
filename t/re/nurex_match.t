@@ -1056,6 +1056,14 @@ SKIP: {
                '[alpha4]', '[:4alpha2]', '[:a[:digit:]]',
                "[:\xa0alpha42]", "[\xa0alpha42]");
 
+    # Nor does another delimiter do, or a name that has a mistake in it
+    {
+        local $::TODO = "nurex still has the rule of the old compiler";
+        is_near(0, '[[=alpha]]', '[[.alpha]]', '[[;alpha;]]', '[;upper;]',
+                   '[foo:alpha]', '[[alpha]', '[[alpha :]]', '[[:alhpa]]',
+                   '[\[:alpha]', '[\[alpha:]');
+    }
+
     # One warning is enough. The class is not a constant, as that would warn
     # when this file is compiled.
     my $class = '[:alpha42]';
@@ -1064,8 +1072,9 @@ SKIP: {
         local $SIG{__WARN__} = sub { push @warnings, @_ };
         ok(eval { qr/$class\x{100}/ }, '[:alpha42] compiles');
         is(scalar @warnings, 1, '... with one warning');
+        local $::TODO = "nurex still has the rule of the old compiler";
         like($warnings[0] // '',
-             qr/^\QPOSIX syntax [: :] belongs inside character classes (but this one isn't fully valid) in regex; marked by <-- HERE in m\/[:alpha <-- HERE 42]/,
+             qr/^\QAssuming NOT a POSIX class since there is no terminating ':' in regex; marked by <-- HERE in m\/[:alpha <-- HERE 42]/,
              '... that marks the end of the name');
     }
     {
