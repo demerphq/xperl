@@ -6206,10 +6206,6 @@ ERS	|bool	|has_sequence	|NN RExC_state_t *pRExC_state		\
 ERST	|bool	|is_generated_p |NN const char * const flags		\
 				|NN const char * const p		\
 				|NN const char * const e
-ERS	|bool	|is_near_posix_class					\
-				|NN const char *s			\
-				|NN const char * const e		\
-				|NULLOK const char **name_end
 EST	|bool	|is_ssc_worth_it|NN const RExC_state_t *pRExC_state	\
 				|NN const regnode_ssc *ssc
 ERST	|bool	|is_uniprop_wildcard_start				\
@@ -6291,6 +6287,10 @@ ERS	|SV *	|name_with_simple_folds 				\
 				|NN RExC_state_t *pRExC_state		\
 				|NN SV *name				\
 				|bool utf8_locale
+ERS	|const char *|near_posix_class					\
+				|NN const char *s			\
+				|NN const char * const e		\
+				|NULLOK const char **where
 ERS	|SV *	|new_regex_set	|NN SV *chars				\
 				|NULLOK AV *sequences			\
 				|const bool negated			\
@@ -6332,6 +6332,10 @@ QS	|void	|nurex_check_fold_classes_locale			\
 				|NN RExC_state_t *pRExC_state
 QS	|void	|nurex_check_lookbehinds				\
 				|NN RExC_state_t *pRExC_state
+QS	|void	|nurex_check_posix					\
+				|NN RExC_state_t *pRExC_state		\
+				|NN const char * const s		\
+				|NULLOK const char * const close
 QS	|void	|nurex_check_regex_set_complement			\
 				|NN RExC_state_t *pRExC_state		\
 				|NN SV *set

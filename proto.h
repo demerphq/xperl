@@ -16017,11 +16017,6 @@ Perl_invlist_clone(pTHX_ SV * const invlist, SV *newlist)
 # define PERL_ARGS_ASSERT_IS_GENERATED_P        \
      STMT_START { assert(flags); assert(p); assert(e); } STMT_END
 
-# define PERL_ARGS_ASSERT_IS_NEAR_POSIX_CLASS   \
-     STMT_START { Perl_assert_aTHX; assert(s); assert(e);  \
-                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;     \
-    } STMT_END
-
 # define PERL_ARGS_ASSERT_IS_SSC_WORTH_IT       \
      STMT_START { assert(pRExC_state); assert(ssc); } STMT_END
 
@@ -16179,6 +16174,11 @@ Perl_invlist_clone(pTHX_ SV * const invlist, SV *newlist)
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;                  \
     } STMT_END
 
+# define PERL_ARGS_ASSERT_NEAR_POSIX_CLASS      \
+     STMT_START { Perl_assert_aTHX; assert(s); assert(e);  \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;     \
+    } STMT_END
+
 # define PERL_ARGS_ASSERT_NEW_REGEX_SET         \
      STMT_START { Perl_assert_aTHX; assert(chars);                      \
                   assert(!sequences || SvTYPE(sequences) == SVt_PVAV);  \
@@ -16242,6 +16242,11 @@ Perl_invlist_clone(pTHX_ SV * const invlist, SV *newlist)
 # define PERL_ARGS_ASSERT_NUREX_CHECK_LOOKBEHINDS \
      STMT_START { Perl_assert_aTHX; assert(pRExC_state);  \
                   PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;    \
+    } STMT_END
+
+# define PERL_ARGS_ASSERT_NUREX_CHECK_POSIX     \
+     STMT_START { Perl_assert_aTHX; assert(pRExC_state); assert(s);  \
+                  PERL_UNUSED_CONTEXT_FOR_ARGS_ASSERT;               \
     } STMT_END
 
 # define PERL_ARGS_ASSERT_NUREX_CHECK_REGEX_SET_COMPLEMENT \
@@ -17264,12 +17269,6 @@ S_is_generated_p(const char * const flags, const char * const p, const char * co
         Perl_attribute_nonnull(3)
         __attribute__warn_unused_result__;
 static bool
-S_is_near_posix_class(pTHX_ const char *s, const char * const e, const char **name_end)
-        Perl_attribute_nonnull_aTHX
-        Perl_attribute_nonnull(pTHX_1)
-        Perl_attribute_nonnull(pTHX_2)
-        __attribute__warn_unused_result__;
-static bool
 S_is_ssc_worth_it(const RExC_state_t *pRExC_state, const regnode_ssc *ssc)
         Perl_attribute_nonnull(1)
         Perl_attribute_nonnull(2);
@@ -17407,6 +17406,12 @@ S_lookaround_flags(I32 *flagp)
         Perl_attribute_nonnull(1);
 static SV *
 S_name_with_simple_folds(pTHX_ RExC_state_t *pRExC_state, SV *name, bool utf8_locale)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_2)
+        __attribute__warn_unused_result__;
+static const char *
+S_near_posix_class(pTHX_ const char *s, const char * const e, const char **where)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1)
         Perl_attribute_nonnull(pTHX_2)
@@ -17736,6 +17741,11 @@ static void
 S_nurex_check_lookbehinds(pTHX_ RExC_state_t *pRExC_state)
         Perl_attribute_nonnull_aTHX
         Perl_attribute_nonnull(pTHX_1);
+static void
+S_nurex_check_posix(pTHX_ RExC_state_t *pRExC_state, const char * const s, const char * const close)
+        Perl_attribute_nonnull_aTHX
+        Perl_attribute_nonnull(pTHX_1)
+        Perl_attribute_nonnull(pTHX_2);
 static void
 S_nurex_check_regex_set_complement(pTHX_ RExC_state_t *pRExC_state, SV *set)
         Perl_attribute_nonnull_aTHX

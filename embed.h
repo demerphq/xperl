@@ -2287,7 +2287,6 @@
 #     define has_runtime_code(a,b,c)            S_has_runtime_code(aTHX_ a,b,c)
 #     define has_sequence(a,b,c)                S_has_sequence(aTHX_ a,b,c)
 #     define is_generated_p                     S_is_generated_p
-#     define is_near_posix_class(a,b,c)         S_is_near_posix_class(aTHX_ a,b,c)
 #     define is_ssc_worth_it                    S_is_ssc_worth_it
 #     define is_uniprop_wildcard_start          S_is_uniprop_wildcard_start
 #     define join_regex_sets(a,b,c)             S_join_regex_sets(aTHX_ a,b,c)
@@ -2319,6 +2318,7 @@
 #     define look_up_defined_names(a)           S_look_up_defined_names(aTHX_ a)
 #     define lookaround_flags                   S_lookaround_flags
 #     define name_with_simple_folds(a,b,c)      S_name_with_simple_folds(aTHX_ a,b,c)
+#     define near_posix_class(a,b,c)            S_near_posix_class(aTHX_ a,b,c)
 #     define new_regex_set(a,b,c,d,e)           S_new_regex_set(aTHX_ a,b,c,d,e)
 #     define nextchar(a)                        S_nextchar(aTHX_ a)
 #     define note_group_use(a,b,c,d)            S_note_group_use(aTHX_ a,b,c,d)
@@ -2538,6 +2538,7 @@
 #     define nurex_check_cuts(a,b)              S_nurex_check_cuts(aTHX_ a,b)
 #     define nurex_check_fold_classes_locale(a) S_nurex_check_fold_classes_locale(aTHX_ a)
 #     define nurex_check_lookbehinds(a)         S_nurex_check_lookbehinds(aTHX_ a)
+#     define nurex_check_posix(a,b,c)           S_nurex_check_posix(aTHX_ a,b,c)
 #     define nurex_check_regex_set_complement(a,b) S_nurex_check_regex_set_complement(aTHX_ a,b)
 #     define nurex_checked_jump(a,b,c,d,e)      S_nurex_checked_jump(aTHX_ a,b,c,d,e)
 #     define nurex_class_literal(a,b,c)         S_nurex_class_literal(aTHX_ a,b,c)

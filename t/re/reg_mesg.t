@@ -1720,34 +1720,34 @@ for my $strict ("",  "no warnings 'experimental::re_strict'; use re 'strict';") 
         '[^[:alpha#1\8#5]',
         '[[:alpha#1\8#5[:digit#1\d-#4z]',
         '[[:alpha#1\8#5]\x{100}',
-        'TODO [[:alpha#1;\8#5]',
-        'TODO [[:ALPHA#1]]',
+        '[[:alpha#1;\8#5]',
+        '[[:ALPHA#1]]',
 
         # It is the same for the class itself. The message can come after one
         # for something in the class.
-        'TODO [:alpha#1]',
-        'TODO [:alpha#142]',
-        'TODO [:ALpha#1]',
-        'TODO [:blank#1]\x{100}',
-        'TODO [[:DIGIT#1]]\x{100}',
-        'TODO [:alpha#1\8#5]',
-        'TODO [:alpha#1\8#5]\x{100}',
-        "TODO [\xe9][:alpha#1\\8#5]\\x{100}",
-        'TODO [:alpha:#2x\d-#4z]',
-        'TODO [:alpha#1[:digit:]]',
-        'TODO [:alpha#1[:digit:]\8#5]',
-        'TODO [:alpha#1][[:digit#1]][;;][:alpha:]#b',
+        '[:alpha#1]',
+        '[:alpha#142]',
+        '[:ALpha#1]',
+        '[:blank#1]\x{100}',
+        '[[:DIGIT#1]]\x{100}',
+        '[:alpha#1\8#5]',
+        '[:alpha#1\8#5]\x{100}',
+        "[\xe9][:alpha#1\\8#5]\\x{100}",
+        '[:alpha:#2x\d-#4z]',
+        '[:alpha#1[:digit:]]',
+        '[:alpha#1[:digit:]\8#5]',
+        '[:alpha#1][[:digit#1]][;;][:alpha:]#b',
 
         # The marker is where the missing ':' belongs, or at the one that has
         # something before it
-        'TODO [#8alpha:]',
-        'TODO [^#8ALpha:]',
-        'TODO [[ ^#8alpha:]]',
-        'TODO [ #9:alpha:]',
-        'TODO [^#a:alpha:]',
-        'TODO [[^ #a:alpha:]]',
+        '[#8alpha:]',
+        '[^#8ALpha:]',
+        '[[ ^#8alpha:]]',
+        '[ #9:alpha:]',
+        '[^#a:alpha:]',
+        '[[^ #a:alpha:]]',
         '[[ #9:^alpha:]]',
-        'TODO (?xx)[ #9:alpha:]',
+        '(?xx)[ #9:alpha:]',
         '[\d-#4[:alpha#1]',
 
         # [: :], [. .] and [= =] as the whole class
@@ -1755,23 +1755,23 @@ for my $strict ("",  "no warnings 'experimental::re_strict'; use re 'strict';") 
         '[:^alpha:]#b\x{100}',
         '[:foo:]#7',
         '[: alpha:]#7',
-        'TODO [:\8#5:]#7',
+        '[:\8#5:]#7',
         '[:[x:]#7',
         '[:[#8alpha:]#7',
         '[.a.]#c',
         '[=a=]#d',
-        'TODO [.].]',
-        'TODO [=]=]',
-        'TODO [;upper;]',
+        '[.].]',
+        '[=]=]',
+        '[;upper;]',
 
         # Another '[' is no reason to drop it either
-        'TODO [[:digit#1[:x]',
-        'TODO [[:digit#1 [:x]',
-        'TODO [[:digit#1 [x]]',
-        'TODO [[:digit#1 x[:x]',
-        'TODO [[:digit#1 [:alpha#1]]',
-        'TODO [[:digit#1 [:\8#5]',
-        'TODO [[:digit#1[;upper;]]',
+        '[[:digit#1[:x]',
+        '[[:digit#1 [:x]',
+        '[[:digit#1 [x]]',
+        '[[:digit#1 x[:x]',
+        '[[:digit#1 [:alpha#1]]',
+        '[[:digit#1 [:\8#5]',
+        '[[:digit#1[;upper;]]',
     );
 
     # How the old compiler sees some of them
@@ -1783,11 +1783,7 @@ for my $strict ("",  "no warnings 'experimental::re_strict'; use re 'strict';") 
     );
 
     for my $nurex (0, 1) {
-        for my $case (@both, $nurex ? @nurex : @old) {
-            my $marked = $case;
-            local $::TODO = "nurex still has the rule of the old compiler"
-                if $marked =~ s/^TODO //;
-
+        for my $marked (@both, $nurex ? @nurex : @old) {
             my $regex = $marked =~ s/#[1-9a-d]//gr;
             my @want;
             while ($marked =~ /#([1-9a-d])/g) {
