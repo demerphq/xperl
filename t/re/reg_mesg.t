@@ -755,7 +755,8 @@ my @warning = (
                           ],
     '/(?{1}){3}\x{100}/' => 'Quantifier unexpected on zero-length expression in regex m/(?{1}){3}\x{100}/',
     '/(?{1}){1}\x{100}/' => 'Quantifier unexpected on zero-length expression in regex m/(?{1}){1}\x{100}/',
-    '/(?:(?{1}))?\x{100}/' => 'Quantifier unexpected on zero-length expression in regex m/(?:(?{1}))?\x{100}/',
+    # Only the old compiler warns about an optional block
+    'no re "nurex"; m/(?:(?{1}))?\x{100}/' => 'Quantifier unexpected on zero-length expression in regex m/(?:(?{1}))?\x{100}/',
     '/(?:(?=a)(?{1})){3}\x{100}/' => 'Quantifier unexpected on zero-length expression in regex m/(?:(?=a)(?{1})){3}\x{100}/',
     '/(?:(?=a)(?{1}))*\x{100}/' => '(?:(?=a)(?{1}))* matches null string many times {#} m/(?:(?=a)(?{1}))*{#}\x{100}/',
     '/(?:(?=a)(?{1}))?\x{100}/' => "",

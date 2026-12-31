@@ -7114,8 +7114,6 @@ QRS	|bool	|nurex_add_initials					\
 				|U32 root				\
 				|NN nurex_initials *initials		\
 				|unsigned depth
-QRST	|bool	|nurex_begins_with_code 				\
-				|NN const nurex_node *node
 QRS	|nurex_word *|nurex_body_words					\
 				|NN const struct nurex_tree *tree
 QRST	|U32	|nurex_call_body|NN const struct nurex_tree *tree	\

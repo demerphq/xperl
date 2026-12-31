@@ -2690,7 +2690,6 @@
 #     define nurex_acts_at_start                S_nurex_acts_at_start
 #     define nurex_add_initial(a,b,c)           S_nurex_add_initial(aTHX_ a,b,c)
 #     define nurex_add_initials(a,b,c,d,e)      S_nurex_add_initials(aTHX_ a,b,c,d,e)
-#     define nurex_begins_with_code             S_nurex_begins_with_code
 #     define nurex_body_words(a)                S_nurex_body_words(aTHX_ a)
 #     define nurex_call_body                    S_nurex_call_body
 #     define nurex_call_cycles(a,b,c)           S_nurex_call_cycles(aTHX_ a,b,c)

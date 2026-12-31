@@ -419,8 +419,6 @@ use warnings;
         for my $count ('?', '??', '?+', '{0,2}', '{,3}') {
             my $pat = "a$atom$count";
             use re 'eval';
-            local $::TODO = 'a warning about an optional code block'
-                if $atom =~ /1/;
             for my $strict (0, 1) {
                 my @warnings;
                 local $SIG{__WARN__} = sub { push @warnings, $_[0] =~ s/ in regex.*//sr };
@@ -430,7 +428,6 @@ use warnings;
                     : do { use re 'nurex'; qr/$pat/ };
                 is("@warnings", "", "no warnings for /$pat/ (strict=$strict)");
             }
-            undef $::TODO;
             eval { use re 'nurex', 'lint'; qr/$pat/ };
             like($@, qr/^$optional/, "lint refuses /$pat/");
         }
