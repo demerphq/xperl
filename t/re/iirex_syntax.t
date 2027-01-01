@@ -665,4 +665,61 @@ use warnings;
     }
 }
 
+{
+    use utf8;
+    use charnames qw(:full :short :loose);
+
+    my $legacy = sub {
+        no re 'iirex';
+        return eval "qr/$_[0]/";
+    };
+
+    use re 'iirex';
+    my $long_s = chr 0x17f;
+    for my $name (
+        "greek:${long_s}igma",
+        "latin ${long_s}mall letter a",
+        'hangul jungseong o--e',
+        'hangul jungseong o---e',
+        "greek:\nalpha",
+        "greek:\falpha",
+        "\ngreek:alpha",
+    ) {
+        my $pattern = '\N{' . $name . '}';
+        my $label = $name =~ s/\n/\\n/gr =~ s/\f/\\f/gr =~ s/$long_s/<U+017F>/gr;
+
+        ok(defined $legacy->($pattern), "legacy compiler accepts $label");
+        local $::TODO = 'iiRex uses the legacy name lookup';
+        eval "qr/$pattern/";
+        like($@, qr/Unknown charname/, "iiRex rejects literal $label");
+        eval { qr/$pattern/ };
+        like($@, qr/Unknown charname/, "iiRex rejects interpolated $label");
+    }
+
+    my $pattern = '\p{na=hangul jungseong o--e}';
+    ok(defined $legacy->($pattern), 'legacy compiler accepts O--E in a name property');
+    {
+        local $::TODO = 'iiRex uses the legacy name lookup';
+        eval { qr/$pattern/ };
+        like($@, qr/Can't find Unicode property definition/,
+             'iiRex rejects O--E in a name property');
+    }
+
+    for my $variant (qw(o-e o_-e o-_e oe)) {
+        my $source = '\N{hangul jungseong ' . $variant . '}';
+        my $character = chr($variant eq 'oe' ? 0x116c : 0x1180);
+        like($character, qr/$source/, "iiRex recognizes $variant");
+    }
+    like(chr(0x3b1), qr/\N{greek : alpha}/, 'short names allow ordinary spaces');
+    is("\N{hangul jungseong o--e}", chr(0x1180),
+       'a string in iiRex scope still accepts the legacy spelling');
+}
+
+{
+    use utf8;
+    use charnames ':alias' => { 'ſ' => 'U+0062' };
+    use re 'iirex';
+    like('b', qr/\N{ſ}/, 'a non-ASCII alias is still looked up exactly');
+}
+
 done_testing();
