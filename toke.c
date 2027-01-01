@@ -2995,7 +2995,11 @@ S_get_and_check_backslash_N_name_wrapper(pTHX_ const char* s, const char* const 
         return NULL;
     }
 
-    result = get_and_check_backslash_N_name(s, e, cBOOL(UTF), &error_msg);
+    /* The lexer discards the spelling when it resolves a literal name. */
+    const bool iirex = PL_lex_inpat && PL_lex_inpat->op_type != OP_QRSTR
+        && (current_re_engine()->flags & REGEXP_ENGINEf_IIREX);
+    result = get_and_check_backslash_N_name(s, e, cBOOL(UTF), iirex,
+                                           &error_msg);
 
     if (error_msg) {
         yyerror_pv(error_msg, UTF ? SVf_UTF8 : 0);
@@ -3008,6 +3012,7 @@ SV*
 Perl_get_and_check_backslash_N_name(pTHX_ const char* s,
                                           const char* e,
                                           const bool is_utf8,
+                                          const bool iirex,
                                           const char ** error_msg)
 {
     PERL_ARGS_ASSERT_GET_AND_CHECK_BACKSLASH_N_NAME;
@@ -3071,12 +3076,13 @@ Perl_get_and_check_backslash_N_name(pTHX_ const char* s,
      * aliases of the 'use charnames' in effect.  Those are in the hints of
      * PL_curcop, which this function gets with caller().  If it doesn't find
      * the name, the code below raises the error. */
-    if (is_core_handler && IN_PERL_RUNTIME) {
-        CV * const lookup = get_cvs("_charnames::_runtime_regcomp_lookup", 0);
+    const bool runtime = IN_PERL_RUNTIME;
+    if (is_core_handler && (runtime || iirex)) {
+        CV * const lookup = get_cvs("_charnames::_regcomp_lookup", 0);
         dSP;
 
         if (! lookup) {
-            croak("panic: Can't find '_charnames::_runtime_regcomp_lookup'");
+            croak("panic: Can't find '_charnames::_regcomp_lookup'");
         }
 
         PUSHSTACKi(PERLSI_REGCOMP);
@@ -3088,6 +3094,8 @@ Perl_get_and_check_backslash_N_name(pTHX_ const char* s,
 
         PUSHMARK(SP);
         XPUSHs(char_name);
+        XPUSHs(boolSV(runtime));
+        XPUSHs(boolSV(iirex));
         PUTBACK;
         call_sv(MUTABLE_SV(lookup), G_SCALAR);
 
@@ -3104,6 +3112,11 @@ Perl_get_and_check_backslash_N_name(pTHX_ const char* s,
             return res;
         }
         SvREFCNT_dec_NN(res);
+        if (iirex) {
+            *error_msg = form("Unknown charname '%s'", SvPVX(char_name));
+            SvREFCNT_dec_NN(char_name);
+            return NULL;
+        }
     }
 
     *error_msg = NULL;

@@ -7682,6 +7682,7 @@ S_decode_bslash_N(pTHX_ RExC_state_t *pRExC_state, AV **sequence,
             const char * error_msg = NULL;
             value_sv = get_and_check_backslash_N_name(RExC_parse, e,
                                                       UTF,
+                                                      IIREX_SELECTED(RExC_rx->engine),
                                                       &error_msg);
             if (error_msg) {
                 RExC_parse_set(endbrace);
@@ -21362,6 +21363,7 @@ S_parse_uniprop_string(pTHX_
 
             PUSHMARK(SP) ;
             XPUSHs(character_name);
+            XPUSHs(boolSV(iirex));
             PUTBACK;
             call_sv(MUTABLE_SV(lookup_loose), G_SCALAR);
 

@@ -689,7 +689,6 @@ use warnings;
         my $label = $name =~ s/\n/\\n/gr =~ s/\f/\\f/gr =~ s/$long_s/<U+017F>/gr;
 
         ok(defined $legacy->($pattern), "legacy compiler accepts $label");
-        local $::TODO = 'iiRex uses the legacy name lookup';
         eval "qr/$pattern/";
         like($@, qr/Unknown charname/, "iiRex rejects literal $label");
         eval { qr/$pattern/ };
@@ -698,12 +697,9 @@ use warnings;
 
     my $pattern = '\p{na=hangul jungseong o--e}';
     ok(defined $legacy->($pattern), 'legacy compiler accepts O--E in a name property');
-    {
-        local $::TODO = 'iiRex uses the legacy name lookup';
-        eval { qr/$pattern/ };
-        like($@, qr/Can't find Unicode property definition/,
-             'iiRex rejects O--E in a name property');
-    }
+    eval { qr/$pattern/ };
+    like($@, qr/Can't find Unicode property definition/,
+         'iiRex rejects O--E in a name property');
 
     for my $variant (qw(o-e o_-e o-_e oe)) {
         my $source = '\N{hangul jungseong ' . $variant . '}';

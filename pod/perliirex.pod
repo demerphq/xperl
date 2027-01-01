@@ -60,6 +60,14 @@ compiled by the other compiler.  See L<perlre/Quantifiers>.
 
 =item *
 
+iiRex uses ASCII case and whitespace when comparing Unicode names in
+patterns. Short names such as C<\N{greek:alpha}> allow spaces and tabs
+around the colon. Loose matching distinguishes C<HANGUL JUNGSEONG O-E>
+from C<HANGUL JUNGSEONG OE> and requires a single medial hyphen between
+the C<O> and the C<E> in the first name.
+
+=item *
+
 L<C<(*EMPTY)>|perlre/C<(*EMPTY)>> and
 L<C<\N{PERL_EMPTY_STRING}>|perlrebackslash/Named or numbered characters and character sequences>
 match the empty string.  Use L<C<re::qrstr//>|perlop/Regexp Quote-Like Operators>

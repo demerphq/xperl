@@ -284,7 +284,7 @@ my sub runtime_options ($hints_ref) {
 }
 
 sub lookup_name ($name, $wants_ord, $runtime, $regex_loose //= 0,
-                 $options //= \%^H)
+                 $options //= \%^H, $iirex //= 0)
 {
 
   # Lookup the name or sequence $name in the tables.  If $wants_ord is false,
@@ -382,6 +382,21 @@ sub lookup_name ($name, $wants_ord, $runtime, $regex_loose //= 0,
 #                       . "\" instead");
 #      $result = $loose_deprecated_aliases{$lookup_name};
 #    }
+  }
+
+  if ($iirex && defined $lookup_name) {
+    # Exact aliases to code points have already been resolved. All spellings
+    # looked up in the Unicode name tables use ASCII.
+    return if $name =~ /\P{ASCII}/;
+
+    # The loose lookup removes whitespace before it tries short names.
+    return if $name =~ /:/
+           && $name =~ /(?:\A|:)[ \t]*[^\S \t]|[^\S \t][ \t]*(?::|\z)/;
+
+    # HANGUL JUNGSEONG O-E is distinct from OE. Underscores do not affect
+    # whether its one hyphen is medial.
+    return if $loose && $lookup_name eq 'HANGULJUNGSEONGOE'
+           && $name =~ /O[\s_]*-[\s_-]*E/i && $name !~ /O_*-_*E/i;
   }
 
   my @off;  # Offsets into table of pattern match begin and end
@@ -641,8 +656,10 @@ sub charnames ($arg) {
   return lookup_name($arg, 0, 0);
 }
 
-sub _runtime_regcomp_lookup ($arg) {
-  # For use only by regcomp.c, for \N{...} in a pattern compiled at run time.
+sub _regcomp_lookup ($arg, $runtime, $iirex) {
+  # For \N{...} in a literal iiRex pattern, the lexer still has the hints.
+  return lookup_name($arg, 0, 0, 0, \%^H, $iirex) unless $runtime;
+
   # Everything that a literal pattern in the same scope could use is
   # available.  So are the :full and :short names, which such a pattern gets
   # without asking for them.
@@ -651,16 +668,14 @@ sub _runtime_regcomp_lookup ($arg) {
 
   # This is a pattern, so the compile time rules for the string that is
   # returned apply
-  return lookup_name($arg, 0, 0, 0, $options);
+  return lookup_name($arg, 0, 0, 0, $options, $iirex);
 }
 
-sub _loose_regcomp_lookup ($arg) {
+sub _loose_regcomp_lookup ($arg, $iirex) {
   # For use only by regcomp.c to compile \p{name=...}
   # khw thinks it best to not do :short matching, and only official names.
   # But that is only a guess, and if demand warrants, could be changed
-  return lookup_name($arg, 0, 1,
-                     1  # Always use :loose matching
-                    );
+  return lookup_name($arg, 0, 1, 1, undef, $iirex);
 }
 
 sub _get_names_info {

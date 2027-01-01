@@ -1557,6 +1557,7 @@ ERXp	|SV *	|get_and_check_backslash_N_name 			\
 				|SPTR const char *s			\
 				|EPTRge const char *e			\
 				|const bool is_utf8			\
+				|const bool iirex			\
 				|NN const char **error_msg
 AOdp	|AV *	|get_av 	|NN const char *name			\
 				|I32 flags
