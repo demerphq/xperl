@@ -402,6 +402,29 @@ sub run_interpolated {
     }
 }
 
+{
+    use re 'iirex';
+    no warnings 'regexp';
+    local $::TODO = 'the search bound counts ACCEPT in an impossible repeat';
+
+    for my $modifier ('', '?') {
+        my $subject = 'xxxz';
+        my @attempts;
+        pos($subject) = 3;
+        $subject =~ /(?{ push @attempts, pos() })
+                     (?:(?<=(?=abc\G)(?:(?: (*ACCEPT) ){2,1}$modifier|x)zzz)|a\Gb)/gx;
+        is("@attempts", '2 3 4', "impossible repeat {2,1}$modifier cannot shorten lookbehind");
+    }
+
+    my $subject = 'xxab';
+    pos($subject) = 3;
+    my $match = eval {
+        $subject =~ /(?:(?=x)(?R)|(?<=(?=abc\G)(?:(?: (*ACCEPT) ){2,1}|x)zzz)|a\Gb)/gx
+            ? $& : '';
+    };
+    is($match, 'ab', 'an impossible repeat cannot move the search back into recursion');
+}
+
 # The refusal does not depend on the subject. One that is too short for any
 # match is refused as well.
 {
