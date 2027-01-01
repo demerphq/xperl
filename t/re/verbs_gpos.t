@@ -405,7 +405,6 @@ sub run_interpolated {
 {
     use re 'iirex';
     no warnings 'regexp';
-    local $::TODO = 'the search bound counts ACCEPT in an impossible repeat';
 
     for my $modifier ('', '?') {
         my $subject = 'xxxz';

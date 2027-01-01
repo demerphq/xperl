@@ -928,11 +928,8 @@ S_iirex_gpos_repeat(iirex_reach part, U32 min, U32 max)
 {
     PERL_ARGS_ASSERT_IIREX_GPOS_REPEAT;
 
-    if (max < min) {
-        iirex_reach fails = iirex_reach_fails;
-        fails.accepts = part.accepts && max;
-        return fails;
-    }
+    if (max < min)
+        return iirex_reach_fails;
 
     iirex_reach all = part;
     const SSize_t text = part.text == IIREX_NO_WAY ? 0 : part.text;
