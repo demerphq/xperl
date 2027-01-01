@@ -121,8 +121,8 @@ sub get_loose_name ($) { # Modify name to stress the loose tests.
     $loose_name =~ s/ (?<! - ) \ + (?! - )//gx;
     $loose_name =~ s/ /  /g;
 
-    # Similarly, double the hyphens
-    $loose_name =~ s/-/--/g;
+    # Keep one hyphen in the Hangul name that iiRex distinguishes from OE.
+    $loose_name =~ s/-/--/g unless $loose_name eq 'hanguljungseongo-e';
 
     # And convert ABC into "A B-C" to add medial hyphens and spaces.  Probably
     # better to do this randomly, but  think this is sufficient.
