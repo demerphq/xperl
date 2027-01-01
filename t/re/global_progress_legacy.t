@@ -4,7 +4,7 @@
 # -DPERL_LEGACY_GLOBAL_MATCH_PROGRESS keeps: a match that begins before
 # pos() may end at it, and counts as empty when its length equals the
 # fixed width of the text before \G. These assertions came from
-# t/re/pat.t and t/re/nurex_search.t. See t/re/global_progress.t for
+# t/re/pat.t and t/re/iirex_search.t. See t/re/global_progress.t for
 # the rules of a default build.
 
 BEGIN {

@@ -185,13 +185,13 @@ sub run_cases {
 }
 
 {
-    no re 'nurex';
+    no re 'iirex';
     run_cases(sub { my $p = shift; qr/$p/ }, 'old compiler');
 }
 
 {
-    use re 'nurex';
-    run_cases(sub { my $p = shift; qr/$p/ }, 'nurex');
+    use re 'iirex';
+    run_cases(sub { my $p = shift; qr/$p/ }, 'iirex');
 }
 
 # The pattern is written out, and is compiled with the program.
@@ -217,7 +217,7 @@ sub run_interpolated {
 }
 
 {
-    no re 'nurex';
+    no re 'iirex';
     my $gpos = qr/\Gb/;
     my $verb = qr/a(*COMMIT)/i;
     my $empty = '(?^:)';
@@ -229,11 +229,11 @@ sub run_interpolated {
 }
 
 {
-    use re 'nurex';
+    use re 'iirex';
     my $gpos = qr/\Gb/;
     my $verb = qr/a(*COMMIT)/i;
     my $empty = '(?^:)';
-    run_interpolated('nurex',
+    run_interpolated('iirex',
         'an empty group between them'  => sub { /a(*COMMIT)$empty\Gb|c/g },
         'qr// with a \G after a verb'  => sub { /a(*COMMIT)$gpos|c/g },
         'qr// with a verb before a \G' => sub { /$verb\Gb|c/g },
@@ -355,10 +355,10 @@ sub run_interpolated {
     }
 }
 
-# Nurex sees any \G that every way to the verb passes in the called group.
+# iiRex sees any \G that every way to the verb passes in the called group.
 # The old compiler sees only one that is in the sequence of the group.
 {
-    use re 'nurex';
+    use re 'iirex';
     for my $test (
         # pattern                                    string, pos, m//g
 
@@ -397,7 +397,7 @@ sub run_interpolated {
         my ($pattern, $string, $pos, $want) = @$test;
         pos($string) = $pos;
         my $got = eval { $string =~ /$pattern/g ? "$-[0]-$+[0]" : '' };
-        is($got, $want, "nurex: m/$pattern/g");
+        is($got, $want, "iirex: m/$pattern/g");
         like($@, message($pattern), '... and says why') if !defined $want;
     }
 }

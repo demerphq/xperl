@@ -98,7 +98,7 @@ if (@ARGV && $ARGV[0] eq 'check') {
 }
 for my $compiler (0, 1) {
     for my $fold (0, 1) {
-        local $ENV{PERL_NUREX} = $compiler;
+        local $ENV{PERL_IIREX} = $compiler;
         local $ENV{PERL_FOLD_II} = $fold;
         my $out = runperl(progfile => 're/fold_repeat.t', args => ['check'],
                           stderr => 1);

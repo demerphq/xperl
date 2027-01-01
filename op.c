@@ -8642,7 +8642,7 @@ Perl_pmruntime(pTHX_ OP *o, OP *expr, OP *repl, UV flags, I32 floor)
          * has to be one of perl's. */
         if ((pm->op_pmflags & PMf_REPARSING)
             && !(eng->flags & REGEXP_ENGINEf_PERL_PROGRAM))
-            eng = NUREX_DEFAULT_ENGINE;
+            eng = IIREX_DEFAULT_ENGINE;
 
         if (is_split) {
             /* make engine handle split ' ' specially */

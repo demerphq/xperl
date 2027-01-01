@@ -246,7 +246,7 @@ Perl_dumpuntil(pTHX_ const regexp *r, const regnode *start, const regnode *node,
             const U32 word_slot = (ac ? ac->trie : slot) + TRIE_WORDS_OFFSET;
             AV *const trie_words =
 #ifdef DEBUGGING_RE_ONLY
-                r->engine != &PL_core_reg_engine && r->engine != &PL_nurex_reg_engine &&
+                r->engine != &PL_core_reg_engine && r->engine != &PL_iirex_reg_engine &&
 #endif
                 word_slot < ri->data->count && ri->data->what[word_slot] == 'a'
                 ? MUTABLE_AV(ri->data->data[word_slot]) : NULL;

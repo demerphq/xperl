@@ -56,7 +56,7 @@ Unmatched [ in regex; marked by <-- HERE in m/abc[ <-- HERE ﬁ[.00./ at - line 
 ########
 # NAME perl qr/(?[[[:word]]])/ XXX Why is 'syntax' lc?
 # OPTION fatal
-use warnings; no re 'nurex';
+use warnings; no re 'iirex';
 qr/(?[[[:word]]])/;
 EXPECT
 Assuming NOT a POSIX class since there is no terminating ':' in regex; marked by <-- HERE in m/(?[[[:word <-- HERE ]]])/ at - line 3.
@@ -64,7 +64,7 @@ Unexpected ']' with no following ')' in (?[... in regex; marked by <-- HERE in m
 ########
 # NAME qr/(?[ [[:digit: ])/
 # OPTION fatal
-use warnings; no re 'nurex';
+use warnings; no re 'iirex';
 qr/(?[[[:digit: ])/;
 EXPECT
 Assuming NOT a POSIX class since no blanks are allowed in one in regex; marked by <-- HERE in m/(?[[[:digit: ] <-- HERE )/ at - line 3.
@@ -72,14 +72,14 @@ syntax error in (?[...]) in regex; marked by <-- HERE in m/(?[[[:digit: ]) <-- H
 ########
 # NAME qr/(?[ [:digit: ])/
 # OPTION fatal
-use warnings; no re 'nurex';
+use warnings; no re 'iirex';
 qr/(?[[:digit: ])/
 EXPECT
 Assuming NOT a POSIX class since no blanks are allowed in one in regex; marked by <-- HERE in m/(?[[:digit: ] <-- HERE )/ at - line 3.
 syntax error in (?[...]) in regex; marked by <-- HERE in m/(?[[:digit: ]) <-- HERE / at - line 3.
 ########
-# NAME qr/(?[[[:word]]])/ and qr/(?[ [:digit: ])/ with nurex
-use warnings; use re 'nurex';
+# NAME qr/(?[[[:word]]])/ and qr/(?[ [:digit: ])/ with iirex
+use warnings; use re 'iirex';
 for my $pattern ('(?[[[:word]]])', '(?[[[:digit: ])', '(?[[:digit: ])') {
     eval { qr/$pattern/ };
     print STDERR $@;
@@ -197,8 +197,8 @@ If so, to silence this message add blanks like so: " # "
  in regex; marked by <-- HERE in m/ ab# <-- HERE c / at - line 6.
 enhanced_xx is experimental at - line 7.
 ########
-# NAME no case change warnings when compiling under /i, without nurex
-no re 'nurex';
+# NAME no case change warnings when compiling under /i, without iirex
+no re 'iirex';
 sub default { qr/$_[0]/ }
 { use warnings; sub enabled { qr/$_[0]/ } }
 { use warnings FATAL => 'all'; sub fatal { qr/$_[0]/ } }
@@ -220,8 +220,8 @@ print "done\n";
 EXPECT
 done
 ########
-# NAME no case change warnings when compiling under /i, with nurex
-use re 'nurex';
+# NAME no case change warnings when compiling under /i, with iirex
+use re 'iirex';
 sub default { qr/$_[0]/ }
 { use warnings; sub enabled { qr/$_[0]/ } }
 { use warnings FATAL => 'all'; sub fatal { qr/$_[0]/ } }
@@ -247,9 +247,9 @@ done
 # NAME lint still refuses a number above Unicode under /i
 use re 'lint';
 my $pattern = 'a\x{110000}';
-eval { no re 'nurex'; qr/$pattern/i };
+eval { no re 'iirex'; qr/$pattern/i };
 print STDERR $@;
-eval { use re 'nurex'; qr/$pattern/i };
+eval { use re 'iirex'; qr/$pattern/i };
 print STDERR $@;
 EXPECT
 Code point 0x110000 is not Unicode, may not be portable in regex; marked by <-- HERE in m/a\x{110000} <-- HERE / at - line 3.

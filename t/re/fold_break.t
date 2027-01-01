@@ -32,13 +32,13 @@ sub spell {
 
 # Compile a pattern in which <B> stands for the assertion.
 sub compile {
-    my ($nurex, $pattern, $flags, $break) = @_;
+    my ($iirex, $pattern, $flags, $break) = @_;
     $break //= '(*fold_break)';
     $pattern =~ s/<B>/$break/g;
     $pattern = spell($pattern);
     my $code = "qr'$pattern'$flags";
-    my $rx = $nurex ? do { use re 'nurex'; eval $code }
-                    : do { no re 'nurex';  eval $code };
+    my $rx = $iirex ? do { use re 'iirex'; eval $code }
+                    : do { no re 'iirex';  eval $code };
     return $rx;
 }
 
@@ -48,8 +48,8 @@ sub offsets {
 }
 
 my @compilers = (['original compiler', 0], ['new compiler', 1]);
-ok(!re::_is_nurex(compile(0, 'x', '')), 'this is the original compiler');
-ok(!!re::_is_nurex(compile(1, 'x', '')), 'and this the new one');
+ok(!re::_is_iirex(compile(0, 'x', '')), 'this is the original compiler');
+ok(!!re::_is_iirex(compile(1, 'x', '')), 'and this the new one');
 
 # Pattern, modifiers, subject and where the match is, or a dash for none. A
 # fifth item is for the new compiler if that differs.
@@ -141,25 +141,25 @@ my @cases = (
 );
 
 for my $compiler (@compilers) {
-    my ($name, $nurex) = @$compiler;
+    my ($name, $iirex) = @$compiler;
     for my $case (@cases) {
         my ($pattern, $flags, $text, $expected, $new) = @$case;
-        $expected = $new if $nurex && defined $new;
-        my $rx = compile($nurex, $pattern, $flags) // die "$pattern: $@";
+        $expected = $new if $iirex && defined $new;
+        my $rx = compile($iirex, $pattern, $flags) // die "$pattern: $@";
         my $shown = $text =~ s/\n/\\n/gr;
         is(offsets($rx, spell($text)), $expected,
            "$name: /$pattern/$flags on '$shown'");
 
         next unless $pattern =~ /<B>/;
-        $rx = compile($nurex, $pattern, $flags, '(*fb)') // die "$pattern: $@";
+        $rx = compile($iirex, $pattern, $flags, '(*fb)') // die "$pattern: $@";
         is(offsets($rx, spell($text)), $expected, "$name: ... written (*fb)");
     }
 
     # A long literal is in another type of node.
     for my $length (126 .. 129, 254 .. 257, 300) {
         my $s = 's' x $length;
-        my $with    = compile($nurex, "^$s<B>$s\$", 'ii');
-        my $without = compile($nurex, "^$s$s\$", 'ii');
+        my $with    = compile($iirex, "^$s<B>$s\$", 'ii');
+        my $without = compile($iirex, "^$s$s\$", 'ii');
 
         # Sharp s throughout, and a single s where one side is of odd length.
         my $side = $char{SS} x int($length / 2) . 's' x ($length % 2);
@@ -179,8 +179,8 @@ for my $compiler (@compilers) {
         my ($lower, $upper) = ("\xE0", "\xC0");
         SKIP: {
             skip('these are other characters on EBCDIC', 2) if $::IS_EBCDIC;
-            my $rx = compile($nurex, '\xE0', 'i');
-            my $with = compile($nurex, '<B>\xE0', 'i');
+            my $rx = compile($iirex, '\xE0', 'i');
+            my $with = compile($iirex, '<B>\xE0', 'i');
             is($upper =~ $with ? 1 : 0, $upper =~ $rx ? 1 : 0,
                "$name: it does not select Unicode rules");
             like("$with", qr/\A\(\?\^i:/, "$name: ... as the modifiers show");
@@ -191,22 +191,22 @@ for my $compiler (@compilers) {
     {
         my @warnings;
         local $SIG{__WARN__} = sub { push @warnings, @_ };
-        my $rx = compile($nurex, 'a<B>*b', 'i');
+        my $rx = compile($iirex, 'a<B>*b', 'i');
         is(offsets($rx, 'ab'), '0-2', "$name: with a quantifier");
         is(scalar @warnings, 1, "$name: ... which is warned about");
-        my $message = $nurex ? qr/^Quantifier unexpected on zero-length expression/
+        my $message = $iirex ? qr/^Quantifier unexpected on zero-length expression/
                              : qr/^\(\*fold_break\)\* matches null string many times/;
         like($warnings[0], $message, "$name: ... as a repeat of empty text");
 
         for my $break ('(*fold_break)', '(*fb)') {
             @warnings = ();
-            $rx = compile($nurex, '^s<B>?s$', 'i', $break);
+            $rx = compile($iirex, '^s<B>?s$', 'i', $break);
             is(offsets($rx, 'ss'), '0-2', "$name: optional $break");
             is(scalar @warnings, 0, "$name: no warning for optional $break");
         }
 
         @warnings = ();
-        $rx = compile($nurex, '<B>+[ab]c', 'i');
+        $rx = compile($iirex, '<B>+[ab]c', 'i');
         is(offsets($rx, 'aac'), '1-3', "$name: a quantifier at the start");
     }
 
@@ -221,7 +221,7 @@ for my $compiler (@compilers) {
                 ['^s <B> s$',  'iix', 'ss',   '0-2'],
             ) {
                 my ($pattern, $flags, $text, $expected) = @$case;
-                my $rx = compile($nurex, $pattern, $flags, $break);
+                my $rx = compile($iirex, $pattern, $flags, $break);
                 my $got = defined $rx ? offsets($rx, spell($text)) : 'compile error';
                 is($got, $expected, "$name: $break in /$pattern/$flags on '$text'");
             }
@@ -241,19 +241,19 @@ for my $compiler (@compilers) {
         ['\B{fold_break}',   qr/^'fold_break' is an unknown bound type/],
     ) {
         my ($pattern, $expected) = @$case;
-        my $rx = compile($nurex, $pattern, 'i');
+        my $rx = compile($iirex, $pattern, 'i');
         ok(!defined $rx, "$name: $pattern is an error");
         like($@, $expected, "$name: ... with its message");
     }
-    is(offsets(compile($nurex, '^[(*fb)]$', ''), 'b'), '0-1',
+    is(offsets(compile($iirex, '^[(*fb)]$', ''), 'b'), '0-1',
        "$name: (*fb) in a class is its characters");
-    is(offsets(compile($nurex, '^[(*fold_break)]$', ''), '*'), '0-1',
+    is(offsets(compile($iirex, '^[(*fold_break)]$', ''), '*'), '0-1',
        "$name: in a class it is so many characters");
 
     # Verbs turn off optimizations, such as looking for text that has to be
     # in a match. This is not one.
     {
-        my ($anchored, $floating) = re::regmust(compile($nurex, '<B>abc.*xyzw', ''));
+        my ($anchored, $floating) = re::regmust(compile($iirex, '<B>abc.*xyzw', ''));
         is($anchored, 'abc', "$name: text after it is still looked for");
         is($floating, 'xyzw', "$name: ... at any distance");
     }
@@ -274,15 +274,15 @@ for my $compiler (@compilers) {
                   ['a{0}<B>b',     '',   'abcd',    'a|cd',    'a|cd'])
     {
         my ($pattern, $flags, $subject, $all, $two) = @$case;
-        my $rx = compile($nurex, $pattern, $flags);
+        my $rx = compile($iirex, $pattern, $flags);
         is(join('|', split $rx, spell($subject)), $all,
            "$name: split /$pattern/$flags on " . $subject =~ s/\n/\\n/r);
         is(join('|', split $rx, spell($subject), 2), $two, "$name: ... with a limit");
     }
     for my $case (['(*fb)[f]++', 0], ['(*fb)', 1], ['', 1]) {
         my ($pattern, $null) = @$case;
-        my $use = $nurex ? 'use' : 'no';
-        my $out = runperl(prog => "$use re q(nurex); use re qw(Debug COMPILE); qr/$pattern/iiu",
+        my $use = $iirex ? 'use' : 'no';
+        my $out = runperl(prog => "$use re q(iirex); use re qw(Debug COMPILE); qr/$pattern/iiu",
                           stderr => 1);
         my ($bits) = $out =~ /^r->extflags:[ \t]*([^\n]*)/m;
         ok(defined $bits && ($bits =~ /\bNULL\b/ ? 1 : 0) == $null,
@@ -293,24 +293,24 @@ for my $compiler (@compilers) {
     # The matcher does not stop at it. The number after a node in the debug
     # output is that of the next one to match. The original compiler leaves
     # a node in the program, and links around it.
-    my $use = $nurex ? 'use' : 'no';
+    my $use = $iirex ? 'use' : 'no';
     delete local $ENV{PERL_FOLD_II};    # Inspect the traditional /i program.
     my $folded_s = qr{EXACTF\w* <s>};
     for my $case (['s(*fold_break)s', $folded_s],
                   ['s(*fb)s', $folded_s],
                   ['\A[ab]{3}(*fold_break)[cd]\z', qr/CURLY\{3,3\}/],
-                  ['(?:s|t)(*fold_break)s', $nurex ? qr/ANYOF\S+/ : $folded_s])
+                  ['(?:s|t)(*fold_break)s', $iirex ? qr/ANYOF\S+/ : $folded_s])
     {
         my ($pattern, $before) = @$case;
-        my $out = runperl(prog => "$use re q(nurex); use re q(debug); qr/$pattern/i",
+        my $out = runperl(prog => "$use re q(iirex); use re q(debug); qr/$pattern/i",
                           stderr => 1);
         my ($next) = $out =~ /^ *\d+: *$before \((\d+)\)$/m;
         my ($node) = $out =~ /^ *(\d+): *TAIL\{fold_break\} /m;
         ok(defined $next && $out =~ /^ *$next: *(?:$folded_s|ANYOF\S+) /m,
            "$name: the matcher goes on with what follows it in $pattern")
             or diag($out);
-        is(defined $node ? 1 : 0, $nurex ? 0 : 1, "$name: ... and it is "
-           . ($nurex ? 'not in the program' : 'in the debug output'));
+        is(defined $node ? 1 : 0, $iirex ? 0 : 1, "$name: ... and it is "
+           . ($iirex ? 'not in the program' : 'in the debug output'));
     }
 }
 

@@ -3101,11 +3101,11 @@ CODE
             like($n, qr/\A[01]\z/,
                  "the block ran in one attempt or in none");
 
-            use re "nurex";
+            use re "iirex";
             $n = 0;
             ok("aa" !~ /\A(?&x)\Z(?{ $n++ })(?(DEFINE)(?<x>a+));/,
-               "no match without the needed text under nurex");
-            is($n, 0, "nurex makes no attempt, so the block does not run");
+               "no match without the needed text under iirex");
+            is($n, 0, "iirex makes no attempt, so the block does not run");
         }
 
         for my $opener ('??', '**') {

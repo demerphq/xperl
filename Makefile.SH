@@ -550,7 +550,7 @@ c_base = \
     mro_core.c numeric.c op.c pad.c peep.c perl.c perlio.c perly.c \
     pp.c pp_ctl.c pp_hot.c pp_pack.c pp_sort.c pp_sys.c \
     reentr.c regcomp.c regcomp_debug.c regcomp_invlist.c \
-    regcomp_nurex_analyze.c regcomp_nurex_rewrite.c regcomp_study.c \
+    regcomp_iirex_analyze.c regcomp_iirex_rewrite.c regcomp_study.c \
     regcomp_trie.c regexec.c run.c scope.c sv.c taint.c time64.c toke.c \
     universal.c utf8.c util.c \
     $(mallocsrc)
@@ -581,7 +581,7 @@ common_objs = \
     pp$(OBJ_EXT) pp_ctl$(OBJ_EXT) pp_hot$(OBJ_EXT) pp_pack$(OBJ_EXT) \
     pp_sort$(OBJ_EXT) pp_sys$(OBJ_EXT) reentr$(OBJ_EXT) regcomp$(OBJ_EXT) \
     regcomp_debug$(OBJ_EXT) regcomp_invlist$(OBJ_EXT) \
-    regcomp_nurex_analyze$(OBJ_EXT) regcomp_nurex_rewrite$(OBJ_EXT) \
+    regcomp_iirex_analyze$(OBJ_EXT) regcomp_iirex_rewrite$(OBJ_EXT) \
     regcomp_study$(OBJ_EXT) regcomp_trie$(OBJ_EXT) regexec$(OBJ_EXT) \
     run$(OBJ_EXT) scope$(OBJ_EXT) sv$(OBJ_EXT) taint$(OBJ_EXT) \
     time64$(OBJ_EXT) toke$(OBJ_EXT) utf8$(OBJ_EXT) util$(OBJ_EXT) \

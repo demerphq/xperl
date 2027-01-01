@@ -48,7 +48,7 @@ is((join ',', sort @unknown), "", "t/intflags.pl emitted PREGf_* flags all exist
 # Use the same candidate in both folding modes so plain /i is checked
 # when it still means full folding as well as when it means simple folding.
 for my $simple (0, 1) {
-    local $ENV{PERL_NUREX} = 1;
+    local $ENV{PERL_IIREX} = 1;
     local $ENV{PERL_FOLD_II} = $simple;
     for my $flags (qw(iu iiu)) {
         my $dump = runperl(prog => "use re qw(Debug DUMP FLAGS); qr/s+/$flags",
@@ -77,14 +77,14 @@ for my $simple (0, 1) {
     is(join(',', map { /\bFOLD_CLASSES\b/ ? 1 : 0 } @flags), '0,1',
        'only the string returned in a (*fold_classes:...) gets FOLD_CLASSES');
 }
-my $legacy = runperl(prog => q{no re qw(nurex); use re qw(Debug DUMP FLAGS);
+my $legacy = runperl(prog => q{no re qw(iirex); use re qw(Debug DUMP FLAGS);
                              qr/(?:a(*PRUNE:X)bc|y(*PRUNE:Y)z)/}, stderr => 1);
 like($legacy, qr/^r->intflags:[^\n]*\bLEGACY_NAMED_VERB\b/m,
      'the old compiler records a name that an extra trie start can reach');
-for (['nurex', 1], ['the old compiler', 0]) {
+for (['iirex', 1], ['the old compiler', 0]) {
     my ($name, $want) = @$_;
     my $use = $want ? 'use' : 'no';
-    my $dump = runperl(prog => qq{$use re qw(nurex); use re qw(Debug DUMP FLAGS);
+    my $dump = runperl(prog => qq{$use re qw(iirex); use re qw(Debug DUMP FLAGS);
                                   qr/\\b(?:ab|cd)/i}, stderr => 1);
     my ($bits) = $dump =~ /^r->intflags:[ \t]*([^\n]*)/m;
     is(!!($bits =~ /\bBOUND_FIRST\b/), !!$want,

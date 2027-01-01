@@ -280,9 +280,9 @@ sub check {
     }
 }
 
-check('old compiler', sub { no re 'nurex';  qr/$_[0]/ });
-check_references('old compiler', sub { no re 'nurex'; qr/$_[0]/ });
-check('nurex',        sub { use re 'nurex'; qr/$_[0]/ });
-check_references('nurex', sub { use re 'nurex'; qr/$_[0]/ });
+check('old compiler', sub { no re 'iirex';  qr/$_[0]/ });
+check_references('old compiler', sub { no re 'iirex'; qr/$_[0]/ });
+check('iirex',        sub { use re 'iirex'; qr/$_[0]/ });
+check_references('iirex', sub { use re 'iirex'; qr/$_[0]/ });
 
 done_testing();

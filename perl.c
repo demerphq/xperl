@@ -359,9 +359,9 @@ perl_construct(pTHXx)
     PL_modglobal = newHV();		/* pointers to per-interpreter module globals */
 #ifndef PERL_IS_MINIPERL
     {
-        const char * const mode = PerlEnv_getenv("PERL_NUREX");
+        const char * const mode = PerlEnv_getenv("PERL_IIREX");
         if (mode && *mode && strNE(mode, "0"))
-            PL_nurex_default = TRUE;
+            PL_iirex_default = TRUE;
     }
 #endif
     PL_errors = newSVpvs("");

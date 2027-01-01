@@ -213,7 +213,7 @@ for my $locale (sort keys %locales) {
     my @compilers;
 
     for my $mode (0, 1) {
-        local $ENV{PERL_NUREX} = $mode;
+        local $ENV{PERL_IIREX} = $mode;
         my $out = runperl(progfile => 're/fold_long.t',
                           args => [ 'record', length $locale ? $locale : () ],
                           stderr => 1);

@@ -146,6 +146,8 @@ POD = perl.pod	\
 	perlhacktips.pod	\
 	perlhacktut.pod	\
 	perlhist.pod	\
+	perliirex.pod	\
+	perliirexguts.pod	\
 	perlintern.pod	\
 	perlinterp.pod	\
 	perlintro.pod	\
@@ -161,8 +163,6 @@ POD = perl.pod	\
 	perlmroapi.pod	\
 	perlnewmod.pod	\
 	perlnumber.pod	\
-	perlnurex.pod	\
-	perlnurexguts.pod	\
 	perlobj.pod	\
 	perlootut.pod	\
 	perlop.pod	\
@@ -344,6 +344,8 @@ MAN = perl.man	\
 	perlhacktips.man	\
 	perlhacktut.man	\
 	perlhist.man	\
+	perliirex.man	\
+	perliirexguts.man	\
 	perlintern.man	\
 	perlinterp.man	\
 	perlintro.man	\
@@ -359,8 +361,6 @@ MAN = perl.man	\
 	perlmroapi.man	\
 	perlnewmod.man	\
 	perlnumber.man	\
-	perlnurex.man	\
-	perlnurexguts.man	\
 	perlobj.man	\
 	perlootut.man	\
 	perlop.man	\
@@ -542,6 +542,8 @@ HTML = perl.html	\
 	perlhacktips.html	\
 	perlhacktut.html	\
 	perlhist.html	\
+	perliirex.html	\
+	perliirexguts.html	\
 	perlintern.html	\
 	perlinterp.html	\
 	perlintro.html	\
@@ -557,8 +559,6 @@ HTML = perl.html	\
 	perlmroapi.html	\
 	perlnewmod.html	\
 	perlnumber.html	\
-	perlnurex.html	\
-	perlnurexguts.html	\
 	perlobj.html	\
 	perlootut.html	\
 	perlop.html	\
@@ -740,6 +740,8 @@ TEX = perl.tex	\
 	perlhacktips.tex	\
 	perlhacktut.tex	\
 	perlhist.tex	\
+	perliirex.tex	\
+	perliirexguts.tex	\
 	perlintern.tex	\
 	perlinterp.tex	\
 	perlintro.tex	\
@@ -755,8 +757,6 @@ TEX = perl.tex	\
 	perlmroapi.tex	\
 	perlnewmod.tex	\
 	perlnumber.tex	\
-	perlnurex.tex	\
-	perlnurexguts.tex	\
 	perlobj.tex	\
 	perlootut.tex	\
 	perlop.tex	\

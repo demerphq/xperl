@@ -393,12 +393,12 @@ inverted, which otherwise could be highly confusing.  See
 L<perlrecharclass/Bracketed Character Classes>, and
 L<perlrecharclass/Negation>.
 
-Nurex, selected with
-C<use re 'nurex'>, does match such a character where the pattern can match
+iiRex, selected with
+C<use re 'iirex'>, does match such a character where the pattern can match
 its letters one after the other, even if they are not written next to each
 other:
 
- use re 'nurex';
+ use re 'iirex';
  "\N{LATIN SMALL LIGATURE FI}" =~ /ff?i/i;        # Matches
  "\N{LATIN SMALL LIGATURE FI}" =~ /(?:a|f)i/i;    # Matches
  "\N{LATIN SMALL LIGATURE FI}" =~ /^(?:f|i)+$/i;  # Matches
@@ -1051,7 +1051,7 @@ X<{n}> X<{n,}> X<{n,m}>
     {,n}        Match at most n times
     {n,m}       Match at least n but not more than m times
 
-With C<use re 'nurex'>, C<{n,inf}> and C<{,inf}> also mean C<{n,}>
+With C<use re 'iirex'>, C<{n,inf}> and C<{,inf}> also mean C<{n,}>
 and C<{0,}>.  The letters in C<inf> may be in either ASCII case.  A
 UTF-8 pattern can use the infinity character U+221E in place of C<inf>;
 in source code, C<use utf8> allows that character to be written directly.
@@ -3133,7 +3133,7 @@ For example, the fold of a sharp s is the two-letter sequence C<ss>.
 The full complement C<~ [s]> includes that sequence, while C<! [s]>
 contains only single letters:
 
-    use re 'nurex';
+    use re 'iirex';
     "ss" =~ /\A(*fc:(?[ [\xDF] & ~ [s] ]))\z/iiu;   # matches
     "ss" =~ /\A(*fc:(?[ [\xDF] & ! [s] ]))\z/iiu;   # fails
 
@@ -3342,7 +3342,7 @@ does not.
 
 =item C<(?[ ])>
 
-In nurex, the prefix operator C<~> complements a set of characters
+In iiRex, the prefix operator C<~> complements a set of characters
 and sequences. For example, C</(?[ [a-c] & ~ [b] ])/> matches C<a> or
 C<c>. A complement with infinitely many sequences can occur inside an
 expression only if the final result is finite.
@@ -4100,7 +4100,7 @@ the verb comes after a C<\G> in that group:
 
 For this the group must have only one alternative, and the C<\G> must not be
 in a part of it that has alternatives or a quantifier, or in a lookaround or
-an atomic group.  Under C<use re 'nurex'> it is enough if every way
+an atomic group.  Under C<use re 'iirex'> it is enough if every way
 through the group to the verb passes a C<\G>, as for one outside of a called
 group.  In both cases the call must not be in a lookbehind or a negative
 lookaround.

@@ -1390,19 +1390,19 @@ Both compilers accept C</ii> regardless of this setting.  It requests
 full folding and selects simple folding for a single C<i> elsewhere
 in the same pattern.  See L<perlre/Modifiers>.
 
-=item PERL_NUREX
-X<PERL_NUREX>
+=item PERL_IIREX
+X<PERL_IIREX>
 
-This variable makes nurex the default regex compiler at
+This variable makes iiRex the default regex compiler at
 interpreter startup. An unset
 variable, an empty string, or the string C<0> selects the existing
-compiler. Every other string selects nurex. Changes to the variable
+compiler. Every other string selects iiRex. Changes to the variable
 after startup leave the selection unchanged.
 
-C<use re 'nurex'> and C<no re 'nurex'> choose the compiler for a
-lexical scope, whatever the default is. See L<re/'nurex' mode>.
+C<use re 'iirex'> and C<no re 'iirex'> choose the compiler for a
+lexical scope, whatever the default is. See L<re/'iirex' mode>.
 
-C<miniperl> always uses the existing compiler. See L<perlnurex>.
+C<miniperl> always uses the existing compiler. See L<perliirex>.
 
 =item PERL_RE_SUPERLINEAR_CACHE_DELAY
 X<PERL_RE_SUPERLINEAR_CACHE_DELAY>

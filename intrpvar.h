@@ -1148,8 +1148,8 @@ PERLVARI(I, regmatch_trail_size, U32, 0)
 PERLVARI(I, regmatch_info, regmatch_info *, NULL)
 
 /* The tree compiler is the default regex compiler. Set at startup from
- * PERL_NUREX in the environment. */
-PERLVARI(I, nurex_default, bool, FALSE)
+ * PERL_IIREX in the environment. */
+PERLVARI(I, iirex_default, bool, FALSE)
 
 /* If you are adding a U8 or U16, check to see if there are 'Space' comments
  * above on where there are gaps which currently will be structure padding.  */

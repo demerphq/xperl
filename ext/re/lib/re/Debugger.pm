@@ -4,8 +4,8 @@ use warnings;
 package re::Debugger::Trace;
 
 sub record {
-    my ($pattern, $subject, $nurex, $structured, $eval_blocks, $ast) = @_;
-    ($nurex, $structured) = (1, 1) if $ast;
+    my ($pattern, $subject, $iirex, $structured, $eval_blocks, $ast) = @_;
+    ($iirex, $structured) = (1, 1) if $ast;
     require re;
     require POSIX;
     my $precompiled = re::is_regexp($pattern);
@@ -27,7 +27,7 @@ sub record {
             print STDOUT "\nREDEBUG WARNING ", re::Debugger::display($warning), "\n";
         };
         eval {
-            run_child($pattern, $subject, $nurex, $structured, $eval_blocks, $precompiled, $ast);
+            run_child($pattern, $subject, $iirex, $structured, $eval_blocks, $precompiled, $ast);
             1;
         } or do {
             my $error = $@;
@@ -68,7 +68,7 @@ sub record {
     }
 
     my $recording = parse($trace, $subject, $structured);
-    die "This nurex build did not record AST snapshots\n"
+    die "This iirex build did not record AST snapshots\n"
         if $ast && $recording->{events}[0]{kind} ne 'ast';
     $recording->{subject} = $subject;
     name_edited_nodes($recording, $precompiled ? "(?:$pattern)" : $pattern) if $ast;
@@ -106,15 +106,15 @@ sub name_edited_nodes {
 }
 
 sub run_child {
-    my ($pattern, $subject, $nurex, $structured, $eval_blocks, $precompiled, $ast) = @_;
-    my $has_nurex = re->can('_select');
-    die "This Perl has no nurex engine\n" if $nurex && !$has_nurex;
-    my $engine = $nurex ? "use re 'nurex';\n"
-               : $has_nurex ? "no re 'nurex';\n" : '';
+    my ($pattern, $subject, $iirex, $structured, $eval_blocks, $precompiled, $ast) = @_;
+    my $has_iirex = re->can('_select');
+    die "This Perl has no iirex engine\n" if $iirex && !$has_iirex;
+    my $engine = $iirex ? "use re 'iirex';\n"
+               : $has_iirex ? "no re 'iirex';\n" : '';
     die "This Perl has no structured regex recorder\n"
         if $structured && !re->can('_record_exec');
     my $debug = $structured ? 'DUMP RECORD' : 'EXECUTE STATE BUFFERS DUMP';
-    if (!$structured && $nurex && re->can('_source_map')) {
+    if (!$structured && $iirex && re->can('_source_map')) {
         $debug .= ' RECORD';
     }
     $debug .= ' AST' if $ast;
@@ -315,7 +315,7 @@ sub parse {
         }
 
         if ($phase eq 'compile' || $phase eq 'program') {
-            $dump->{compiler} = 'nurex' if $line eq 'nurex compiler';
+            $dump->{compiler} = 'iirex' if $line eq 'iirex compiler';
             if ($line eq 'Final program:') {
                 $emission_line = $line_number if $phase eq 'compile';
                 # Runtime code compilation can dump its component patterns
@@ -567,7 +567,7 @@ sub failed_compile {
 
     my $rows = $parse->{rows};
     my ($deepest) = grep { $rows->[$_]{open} } reverse 0 .. $#$rows;
-    my $program = { listing => [], nodes => {}, search => [], compiler => 'nurex' };
+    my $program = { listing => [], nodes => {}, search => [], compiler => 'iirex' };
     return {
         program => $program, programs => { 0 => $program },
         warnings => [ map { /^REDEBUG WARNING (.*)$/ ? $1 : () } @lines ],
@@ -1207,7 +1207,7 @@ sub capture_text {
 
 sub show_rewrite_reason {
     my ($entry) = @_;
-    # These bits follow the NU_REWRITE_* values in regcomp_nurex.h.
+    # These bits follow the NU_REWRITE_* values in regcomp_iirex.h.
     my @reason = (
         [1, 'Joined neighbouring literals into one instruction'],
         [2, 'Merged single-character alternatives into a class'],
@@ -1570,13 +1570,13 @@ sub show_trace {
 
 sub usage {
     return <<'USAGE';
-Usage: redebugger [--nurex] [--utf8] [--structured] [--ast] [--eval] [--line]
+Usage: redebugger [--iirex] [--utf8] [--structured] [--ast] [--eval] [--line]
                   [--color|--no-color] [--] PATTERN SUBJECT
 Reads one replay command per line from a terminal or a pipe.
 Press Enter on an empty line to repeat the previous command.
 Use inline modifiers such as (?i) in PATTERN.
 Use --eval to run trusted regex code blocks in the match child.
-Use --ast to begin as the nurex parser starts and step through compilation.
+Use --ast to begin as the iirex parser starts and step through compilation.
 
   s, b       step forward or backward
   si, bi     next or previous regnode dispatch
@@ -2651,9 +2651,9 @@ sub screen_session {
 }
 
 sub run {
-    my ($nurex, $utf8, $structured, $ast, $eval_blocks, $line, $color, $help);
+    my ($iirex, $utf8, $structured, $ast, $eval_blocks, $line, $color, $help);
     Getopt::Long::Configure(qw(require_order no_auto_abbrev));
-    GetOptions('nurex' => \$nurex, 'utf8' => \$utf8, 'structured' => \$structured, 'ast' => \$ast,
+    GetOptions('iirex' => \$iirex, 'utf8' => \$utf8, 'structured' => \$structured, 'ast' => \$ast,
                'eval' => \$eval_blocks, 'line' => \$line,
                'color!' => \$color, 'help|h' => \$help)
         or die usage();
@@ -2668,14 +2668,14 @@ sub run {
         $subject = decode('UTF-8', $subject, FB_CROAK);
     }
 
-    re::Debugger::debug($pattern, $subject, nurex => $nurex, structured => $structured,
+    re::Debugger::debug($pattern, $subject, iirex => $iirex, structured => $structured,
                     ast => $ast, eval => $eval_blocks, line => $line, color => $color);
 }
 
 sub debug {
     my ($pattern, $subject, %options) = @_;
     my $recording = re::Debugger::Trace::record($pattern, $subject,
-        @options{qw(nurex structured eval ast)});
+        @options{qw(iirex structured eval ast)});
     my $replay = re::Debugger::Replay->new($recording);
     my $interactive = -t STDIN && -t STDOUT;
     STDOUT->autoflush(1);
@@ -2728,20 +2728,20 @@ re::Debugger - step through a regex compile and match in the terminal
 =head1 DESCRIPTION
 
 This module records one match of a pattern against a subject in a
-child process, and with the nurex compiler the compile as well,
+child process, and with the iirex compiler the compile as well,
 then replays the recording step by step in either direction. The
 L<redebugger> command runs it from the shell, through
 C<re::Debugger::run>, which takes the options, pattern and subject
 from C<@ARGV>.
 
-    redebugger --nurex '^(a|ab)c?$' ab
+    redebugger --iirex '^(a|ab)c?$' ab
 
 In an ANSI terminal, the pattern and compiled program occupy the top
 half. At 96 columns the pattern wraps on the left and the program
 scrolls on the right to keep the active regnode near the center.
 Narrower terminals keep the pattern above the program. The outer
 pattern stays in place when execution enters a returned regex.
-The pane starts with nurex's indented optimized pattern when it
+The pane starts with iirex's indented optimized pattern when it
 is available. Press C<v> to switch between optimized and original
 text without moving the replay cursor. Short terminal windows use
 the compact optimized rendering when there is room for fewer lines.
@@ -2786,7 +2786,7 @@ while a command is being typed is ignored.
 
     redebugger --ast '^(a(?:b)c)(?:x{2}){3}$' abcxxxxxx
 
-C<--ast> enables nurex and structured replay and opens at the
+C<--ast> enables iirex and structured replay and opens at the
 parser's first step. Use C<s> and C<b> to move through the parse, the
 compiler snapshots, the emitted program, and the match on one
 timeline. C<nk> and C<pk> jump between compiler checkpoints and skip
@@ -2947,9 +2947,9 @@ lines such as per-octet TRIE transitions. C<trace all> prints the
 recorded compiler and execution output.
 
     printf '%s\n' nb b s prog 'g $' q |
-        redebugger --nurex '^(a|ab)c?$' ab
+        redebugger --iirex '^(a|ab)c?$' ab
 
-The classic compiler is the default. Use C<--nurex> on a build that
+The classic compiler is the default. Use C<--iirex> on a build that
 supports it. Pass the pattern without slash delimiters. Inline
 modifiers such as C<(?i)> are accepted. Arguments are byte strings by
 default. Use C<--utf8> to decode both as UTF-8. Interpolated regex code
@@ -2979,14 +2979,14 @@ between the two. The trace parser emits plain events for the replay
 layer. An aggregate TRIE dispatch has a regnode offset. A candidate has a word number and, when
 the trace identifies it, the owning TRIE's offset. The viewer uses
 the word's DUMP continuation for a jump TRIE and the shared next
-regnode for a flat TRIE. A nurex source map
+regnode for a flat TRIE. A iirex source map
 attaches source ranges to a regnode, or to a
 C<(regnode offset, word number)> pair for a specific candidate and its
 continuation. Start-class search messages remain text events.
 
 =head1 Pattern source ranges
 
-The debugger build highlights source ranges for nurex programs.
+The debugger build highlights source ranges for iirex programs.
 Use C<src> to see the original pattern and its active ranges. The
 terminal view puts the same selection above the program. A C<^> marks
 source text and a C<+> marks a zero-width source position, such as an
@@ -3037,7 +3037,7 @@ Use C<ns> and C<ps> to move between search decisions. Search steps
 show where the matcher looked for an anchored or floating check string,
 which byte it tried next, and when its start or end checks ruled
 out a match. Some searches can finish without dispatching a regnode.
-When nurex can identify the source of a check, the pattern pane
+When iirex can identify the source of a check, the pattern pane
 highlights its spelling. Use C<src> to print the original byte ranges
 and C<opt> to see the marks in the compact optimized pattern. For
 C<(needle)z>, the anchored check for C<needlez> marks C<needle> and C<z>
@@ -3054,7 +3054,7 @@ still have a closed span from previous work. These are the visible
 closed spans at each recorded point. The result step separately
 reports the final Perl captures in character units.
 
-    redebugger --nurex --structured '^(a|ab)c?$' ab
+    redebugger --iirex --structured '^(a|ab)c?$' ab
 
 The private recording format uses six native Perl IVs per event.
 They hold the event tag, subject byte offset, backtrack depth,
@@ -3120,7 +3120,7 @@ Save this as C<example.pl> and run it with C<perl example.pl>.
                     (?{ warn "matched the prefix\n" })
                     (??{ $suffix })$/x;
 
-    re::Debugger::debug($pattern, $subject, nurex => 1, structured => 1);
+    re::Debugger::debug($pattern, $subject, iirex => 1, structured => 1);
 
 C<re::Debugger::debug> accepts a string or a compiled C<qr//> pattern.
 A compiled pattern can use the script's lexical variables inside
@@ -3133,7 +3133,7 @@ matches run by Perl code inside a block stay outside that recording.
 In text replay, C<trace all> also shows returned programs, and the
 viewer suppresses highlights when the text lacks program identities.
 
-The optional arguments are C<nurex>, C<structured>, C<line> and
+The optional arguments are C<iirex>, C<structured>, C<line> and
 C<color>. Pass decoded Perl strings for Unicode input. Set
 C<< eval => 1 >> to run code in a string pattern, or pass C<--eval>
 when supplying the pattern on the command line.

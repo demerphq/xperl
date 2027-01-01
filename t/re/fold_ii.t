@@ -147,7 +147,7 @@ for my $case (
 }
 
 for my $compiler (0, 1) {
-    local $ENV{PERL_NUREX} = $compiler;
+    local $ENV{PERL_IIREX} = $compiler;
     fresh_perl_is(<<'PROG', "ok\n", {}, "folding is chosen per pattern, compiler $compiler");
 our $plain = qr/ss/iu;
 my $full = qr/x/iiu;
@@ -185,7 +185,7 @@ PROG
 }
 
 {
-    local $ENV{PERL_NUREX} = 1;
+    local $ENV{PERL_IIREX} = 1;
     fresh_perl_is(<<'PROG', "yes yes no\n", {}, "a fold class takes the pattern's folding rules");
 print "\xDFx" =~ /^(?i:ss)(*fc:x)$/u ? "yes " : "no ";
 print "\xDF" =~ /^(*fc:[st][st])$/iu ? "yes " : "no ";
@@ -231,11 +231,11 @@ PROG
 
 # The same rules hold for backreferences, classes, lookbehinds and scoped
 # modifiers, whichever compiler is used.
-for my $nurex (0, 1) {
-    local $ENV{PERL_NUREX} = $nurex;
+for my $iirex (0, 1) {
+    local $ENV{PERL_IIREX} = $iirex;
     local $ENV{PERL_FOLD_II} = 1;
 
-    fresh_perl_is(<<'PROG', "ok\n", {}, "/i and /ii with PERL_NUREX=$nurex");
+    fresh_perl_is(<<'PROG', "ok\n", {}, "/i and /ii with PERL_IIREX=$iirex");
 my @failed;
 
 # Pattern, subject, whether it matches under /i, and under /ii
@@ -302,8 +302,8 @@ PROG
 
 # A property that names characters folds as they do under /i, and its
 # complement is what is left. Other properties keep their members.
-for my $nurex (0, 1) {
-    local $ENV{PERL_NUREX} = $nurex;
+for my $iirex (0, 1) {
+    local $ENV{PERL_IIREX} = $iirex;
     local $ENV{PERL_FOLD_II} = 1;
 
     fresh_perl_is(<<'PROG', "ok\n", {},
@@ -345,12 +345,12 @@ for my $case (
 }
 print @failed ? "failed: @failed\n" : "ok\n";
 PROG
-                  "names under /i with PERL_NUREX=$nurex");
+                  "names under /i with PERL_IIREX=$iirex");
 }
 
 # A name is folded in a (?[ ]) too, before the operators see it.
-for my $nurex (0, 1) {
-    local $ENV{PERL_NUREX} = $nurex;
+for my $iirex (0, 1) {
+    local $ENV{PERL_IIREX} = $iirex;
     local $ENV{PERL_FOLD_II} = 1;
 
     fresh_perl_is(<<'PROG', "ok\n", {},
@@ -388,16 +388,16 @@ for my $case (
 }
 print @failed ? "failed: @failed\n" : "ok\n";
 PROG
-                  "names in (?[ ]) with PERL_NUREX=$nurex");
+                  "names in (?[ ]) with PERL_IIREX=$iirex");
 }
 
 # A property has the same members in a class whatever else is there. One that
 # has a single member could become a literal, and must not gain its folds. The
 # name of one character stands for the class of that character written, and its
 # complement for the complement of that class.
-for my $nurex (0, 1) {
+for my $iirex (0, 1) {
     for my $fold_ii (0, 1) {
-        local $ENV{PERL_NUREX} = $nurex;
+        local $ENV{PERL_IIREX} = $iirex;
         local $ENV{PERL_FOLD_II} = $fold_ii;
 
         fresh_perl_is(<<'PROG', "ok\n", {},
@@ -507,14 +507,14 @@ for my $case (@cases) {
 print @failed ? ("failed:\n", @failed) : "ok\n";
 PROG
                       "properties of one character under /i with"
-                      . " PERL_NUREX=$nurex PERL_FOLD_II=$fold_ii");
+                      . " PERL_IIREX=$iirex PERL_FOLD_II=$fold_ii");
     }
 }
 
 # Nor does such a member take part in a longer fold with what is beside it. A
 # character that is written still does, and still folds.
-for my $nurex (0, 1) {
-    local $ENV{PERL_NUREX} = $nurex;
+for my $iirex (0, 1) {
+    local $ENV{PERL_IIREX} = $iirex;
     local $ENV{PERL_FOLD_II} = 0;
 
     fresh_perl_is(<<'PROG', "ok\n", {},
@@ -563,12 +563,12 @@ for my $case (
 }
 print @failed ? ("failed:\n", @failed) : "ok\n";
 PROG
-                  "one character beside others with PERL_NUREX=$nurex");
+                  "one character beside others with PERL_IIREX=$iirex");
 }
 
 # A name wildcard denotes the class containing the selected characters.
-for my $nurex (0, 1) {
-    local $ENV{PERL_NUREX} = $nurex;
+for my $iirex (0, 1) {
+    local $ENV{PERL_IIREX} = $iirex;
     local $ENV{PERL_FOLD_II} = 0;
 
     fresh_perl_is(<<'PROG', "ok\n", {},
@@ -593,14 +593,14 @@ for my $pair (
 }
 print @failed ? join("\n", @failed) : "ok\n";
 PROG
-                  "fold name wildcards with PERL_NUREX=$nurex");
+                  "fold name wildcards with PERL_IIREX=$iirex");
 }
 
 # A name wildcard can select sequences beside single characters. Its
 # complement folds the characters as the wildcard itself does.
-for my $nurex (0, 1) {
+for my $iirex (0, 1) {
     for my $fold_ii (0, 1) {
-        local $ENV{PERL_NUREX} = $nurex;
+        local $ENV{PERL_IIREX} = $iirex;
         local $ENV{PERL_FOLD_II} = $fold_ii;
 
         fresh_perl_is(<<'PROG', "ok\n", {},
@@ -621,7 +621,7 @@ for my $flags ('u', 'iu', 'iiu', 'iaa') {
 print @failed ? join("\n", @failed) : "ok\n";
 PROG
                       "complement of a wildcard with a sequence,"
-                      . " PERL_NUREX=$nurex PERL_FOLD_II=$fold_ii");
+                      . " PERL_IIREX=$iirex PERL_FOLD_II=$fold_ii");
     }
 }
 
@@ -636,9 +636,9 @@ PROG
         skip('no UTF-8 locale', 4) if $locale ne 'C' && ! $utf8_locale;
         local $ENV{LC_ALL} = $locale eq 'C' ? 'C' : $utf8_locale;
 
-        for my $nurex (0, 1) {
+        for my $iirex (0, 1) {
             for my $fold_ii (0, 1) {
-                local $ENV{PERL_NUREX} = $nurex;
+                local $ENV{PERL_IIREX} = $iirex;
                 local $ENV{PERL_FOLD_II} = $fold_ii;
 
                 fresh_perl_is(<<'PROG', "ok\n", {},
@@ -660,7 +660,7 @@ for my $case (
     my $selected = $lengths =~ tr/013/011/r;
 
     # The old compiler takes the whole sequence in the class with two negations
-    $selected = $lengths if ! $ENV{PERL_NUREX};
+    $selected = $lengths if ! $ENV{PERL_IIREX};
 
     for my $row (
         [ "\\p{$names}",      $lengths ],
@@ -682,15 +682,15 @@ for my $case (
 print @failed ? join("\n", @failed) : "ok\n";
 PROG
                               "a wildcard with a sequence in the locale $locale,"
-                              . " PERL_NUREX=$nurex PERL_FOLD_II=$fold_ii");
+                              . " PERL_IIREX=$iirex PERL_FOLD_II=$fold_ii");
             }
         }
       }
     }
 }
 
-for my $nurex (0, 1) {
-    local $ENV{PERL_NUREX} = $nurex;
+for my $iirex (0, 1) {
+    local $ENV{PERL_IIREX} = $iirex;
     local $ENV{PERL_FOLD_II} = 0;
     local $ENV{LC_ALL} = 'C';
 
@@ -716,11 +716,11 @@ for my $property ('name=LATIN SMALL LETTER A', 'IsSmallA', 'CWU') {
 }
 print @failed ? join("\n", @failed) : "ok\n";
 PROG
-                  "locale property complements with PERL_NUREX=$nurex");
+                  "locale property complements with PERL_IIREX=$iirex");
 }
 
-for my $nurex (0, 1) {
-    local $ENV{PERL_NUREX} = $nurex;
+for my $iirex (0, 1) {
+    local $ENV{PERL_IIREX} = $iirex;
     local $ENV{PERL_FOLD_II} = 0;
     local $ENV{LC_ALL} = 'C';
     fresh_perl_is(<<'PROG', "ok\n", {},
@@ -739,12 +739,12 @@ for my $negate ('', '^') {
 }
 print "ok\n";
 PROG
-                  "byte scan of a mixed locale class with PERL_NUREX=$nurex");
+                  "byte scan of a mixed locale class with PERL_IIREX=$iirex");
 }
 
 # Compile before the sub exists, so the first match resolves the property.
-for my $nurex (0, 1) {
-    local $ENV{PERL_NUREX} = $nurex;
+for my $iirex (0, 1) {
+    local $ENV{PERL_IIREX} = $iirex;
     local $ENV{PERL_FOLD_II} = 0;
     local $ENV{LC_ALL} = 'C';
 
@@ -761,7 +761,7 @@ for my $subject ('A', 'a', 'X', '2') {
     print map { $subject =~ $_ ? 1 : 0 } $positive, $negative, $mixed, $inverted;
 }
 PROG
-                  "locale fold of a deferred property with PERL_NUREX=$nurex");
+                  "locale fold of a deferred property with PERL_IIREX=$iirex");
 }
 
 # Under /l the name of one character is that character written in a class as
@@ -770,8 +770,8 @@ SKIP: {
     my $utf8_locale = find_utf8_ctype_locale();
     skip("no UTF-8 locale", 2) unless defined $utf8_locale;
 
-    for my $nurex (0, 1) {
-        local $ENV{PERL_NUREX} = $nurex;
+    for my $iirex (0, 1) {
+        local $ENV{PERL_IIREX} = $iirex;
         local $ENV{PERL_FOLD_II} = 0;
         local $ENV{LC_ALL} = $utf8_locale;
 
@@ -825,16 +825,16 @@ for my $case (
 }
 print @failed ? ("failed:\n", @failed) : "ok\n";
 PROG
-                      "one character under /il with PERL_NUREX=$nurex");
+                      "one character under /il with PERL_IIREX=$iirex");
     }
 }
 
 SKIP: {
     my $utf8_locale = find_utf8_ctype_locale();
     skip("no UTF-8 locale", 4) unless defined $utf8_locale;
-    for my $nurex (0, 1) {
+    for my $iirex (0, 1) {
         for my $fold_ii (0, 1) {
-            local $ENV{PERL_NUREX} = $nurex;
+            local $ENV{PERL_IIREX} = $iirex;
             local $ENV{PERL_FOLD_II} = $fold_ii;
             local $ENV{LC_ALL} = $utf8_locale;
             fresh_perl_is(<<'PROG', "ok\n", {},
@@ -858,14 +858,14 @@ for my $case (
 }
 print @failed ? join("\n", @failed) : "ok\n";
 PROG
-                          "locale name folds across 255 with PERL_NUREX=$nurex"
+                          "locale name folds across 255 with PERL_IIREX=$iirex"
                           . " PERL_FOLD_II=$fold_ii");
         }
     }
 }
 
-for my $nurex (0, 1) {
-    local $ENV{PERL_NUREX} = $nurex;
+for my $iirex (0, 1) {
+    local $ENV{PERL_IIREX} = $iirex;
     local $ENV{PERL_FOLD_II} = 0;
     fresh_perl_is(<<'PROG', "ok\n", {},
 no warnings 'experimental::uniprop_wildcards';
@@ -879,15 +879,15 @@ if ($Config::Config{useithreads}) {
 }
 print "ok\n";
 PROG
-                  "quantified name wildcard with PERL_NUREX=$nurex");
+                  "quantified name wildcard with PERL_IIREX=$iirex");
 }
 
 # The same goes for /ii. A property of one character has no fold, long or
 # short, but one that is written has both, and so has the class that the name
 # of one character stands for.
-for my $nurex (0, 1) {
+for my $iirex (0, 1) {
     for my $fold_ii (0, 1) {
-        local $ENV{PERL_NUREX} = $nurex;
+        local $ENV{PERL_IIREX} = $iirex;
         local $ENV{PERL_FOLD_II} = $fold_ii;
 
         fresh_perl_is(<<'PROG', "ok\n", {},
@@ -972,14 +972,14 @@ for my $case (
 print @failed ? ("failed:\n", @failed) : "ok\n";
 PROG
                       "properties of one character under /ii with"
-                      . " PERL_NUREX=$nurex PERL_FOLD_II=$fold_ii");
+                      . " PERL_IIREX=$iirex PERL_FOLD_II=$fold_ii");
     }
 }
 
 # The two ligatures for "st" are folds of each other. Under /aa a class of one
 # of them, that does not fold, is not taken for the other.
-for my $nurex (0, 1) {
-    local $ENV{PERL_NUREX} = $nurex;
+for my $iirex (0, 1) {
+    local $ENV{PERL_IIREX} = $iirex;
 
     fresh_perl_is(<<'PROG', "ok\n", {},
 sub IsLongST { "fb05\n" }
@@ -1009,13 +1009,13 @@ for my $case (
 }
 print @failed ? ("failed:\n", @failed) : "ok\n";
 PROG
-                  "the st ligatures under /aa with PERL_NUREX=$nurex");
+                  "the st ligatures under /aa with PERL_IIREX=$iirex");
 }
 
 # A written character with a longer fold has that fold in a class too, by
 # itself, in a range, or by name.
-for my $nurex (0, 1) {
-    local $ENV{PERL_NUREX} = $nurex;
+for my $iirex (0, 1) {
+    local $ENV{PERL_IIREX} = $iirex;
 
     fresh_perl_is(<<'PROG', "ok\n", {},
 my @failed;
@@ -1055,14 +1055,14 @@ for my $case (
 }
 print @failed ? "failed: @failed\n" : "ok\n";
 PROG
-                  "longer folds in a class with PERL_NUREX=$nurex");
+                  "longer folds in a class with PERL_IIREX=$iirex");
 }
 
 # Under /ii a class of written members is the alternation of them. Its letters
 # take part in folds as they do outside of a class. The sets that test one
 # whole character do not.
 {
-    local $ENV{PERL_NUREX} = 1;
+    local $ENV{PERL_IIREX} = 1;
 
     fresh_perl_is(<<'PROG', "ok\n", {}, "a written class is an alternation under /ii");
 my @failed;
@@ -1139,7 +1139,7 @@ PROG
 # The verbs that only cut are no break, and a fold can be matched beside a
 # lookahead. What keeps or tests a position has to stand between characters.
 {
-    local $ENV{PERL_NUREX} = 1;
+    local $ENV{PERL_IIREX} = 1;
 
     fresh_perl_is(<<'PROG', "ok\n", {}, "verbs and lookaheads beside a fold under /ii");
 my @failed;
@@ -1184,7 +1184,7 @@ PROG
 # is none. It does not keep the position it is at, so it is no break. A character
 # whose fold is "ss" matches as the text "ss" does, wherever the mark is.
 for my $fold_ii (0, 1) {
-    local $ENV{PERL_NUREX} = 1;
+    local $ENV{PERL_IIREX} = 1;
     local $ENV{PERL_FOLD_II} = $fold_ii;
 
     # What each program below starts and ends with
@@ -1257,9 +1257,9 @@ PROG
 }
 
 # Under /i no fold goes over a verb, also if /i has the longer folds.
-for my $nurex (0, 1) {
+for my $iirex (0, 1) {
     for my $fold_ii (0, 1) {
-        local $ENV{PERL_NUREX} = $nurex;
+        local $ENV{PERL_IIREX} = $iirex;
         local $ENV{PERL_FOLD_II} = $fold_ii;
 
         fresh_perl_is(<<'PROG', "ok\n", {},
@@ -1275,14 +1275,14 @@ for my $verb ('(*PRUNE:x)', '(*THEN:x)', '(*COMMIT:x)', '(*SKIP:x)',
 print @failed ? "failed: @failed\n" : "ok\n";
 PROG
                       "verbs between letters under /i with"
-                      . " PERL_NUREX=$nurex PERL_FOLD_II=$fold_ii");
+                      . " PERL_IIREX=$iirex PERL_FOLD_II=$fold_ii");
     }
 }
 
 # The sequences in a (?[ ]) have their full folds under /ii. Each begins and
 # ends between two characters.
-for my $nurex (0, 1) {
-    local $ENV{PERL_NUREX} = $nurex;
+for my $iirex (0, 1) {
+    local $ENV{PERL_IIREX} = $iirex;
 
     fresh_perl_is(<<'PROG', "ok\n", {},
 my @failed;
@@ -1301,10 +1301,10 @@ for my $case (
     [ '(?[ \N{U+DF.61} & \N{U+73.73.61} ])',   "\xDFa",     '0,2' ],
     [ '(?[ \N{U+DF.61} - \N{U+73.73.61} ])',   "\xDFa",     'no' ],
 
-    # A character is not a sequence.  In nurex it is one of the texts that a
+    # A character is not a sequence.  In iirex it is one of the texts that a
     # sequence with the same full fold matches.
     [ '(?[ \N{U+73.73} - [\xDF] ])',           "\xDF",
-      $ENV{PERL_NUREX} ? 'no' : '0,1' ],
+      $ENV{PERL_IIREX} ? 'no' : '0,1' ],
     [ '(?[ \N{U+73.73} - [\xDF] ])',           "sS",        '0,2' ],
     [ '(?[ [\xDF] ])',                         "ss",        'no' ],
 
@@ -1328,7 +1328,7 @@ for my $case (
 }
 print @failed ? "failed: @failed\n" : "ok\n";
 PROG
-                  "sequences in (?[ ]) with PERL_NUREX=$nurex");
+                  "sequences in (?[ ]) with PERL_IIREX=$iirex");
 }
 
 # In a (*fold_classes:...) the least length of a set goes by what its operators
@@ -1337,7 +1337,7 @@ PROG
 # character even if no letter is left. The (*COMMIT) shows whether the lookbehind
 # was tried.
 {
-    local $ENV{PERL_NUREX} = 1;
+    local $ENV{PERL_IIREX} = 1;
     fresh_perl_is(<<'PROG', <<'WANT', {}, 'least length of what is left of a set in a fold class');
 for ([ '(?[ [\xDF] - \N{U+73.73} ])s', "\xDF" ],
      [ '(?[ [\xDF] ^ \N{U+73.73} ])s', "\xDF" ],
@@ -1362,7 +1362,7 @@ WANT
 
 # In a (*fold_classes:...) the operands of a (?[ ]) are sets of words.
 {
-    local $ENV{PERL_NUREX} = 1;
+    local $ENV{PERL_IIREX} = 1;
 
     fresh_perl_is(<<'PROG', "ok\n", {},
 my @failed;
@@ -1398,7 +1398,7 @@ PROG
 # a part of a fold. [^...] and (?[ ! ... ]) are the same there. The rest of
 # the words in a (?[ ]) are what the operators make of them.
 {
-    local $ENV{PERL_NUREX} = 1;
+    local $ENV{PERL_IIREX} = 1;
 
     my $run = <<'PROG';
 my @failed;
@@ -1474,7 +1474,7 @@ PROG
 # The member with the longest fold comes first in a class, however short it is
 # as it was written.
 for my $fold_ii (0, 1) {
-    local $ENV{PERL_NUREX} = 1;
+    local $ENV{PERL_IIREX} = 1;
     local $ENV{PERL_FOLD_II} = $fold_ii;
 
     fresh_perl_is(<<'PROG', "ok\n", {},
@@ -1523,7 +1523,7 @@ PROG
 # \P{} of a property with a sequence is a complement as well. All spellings
 # of one set agree, whether or not it is in a (?[ ]).
 {
-    local $ENV{PERL_NUREX} = 1;
+    local $ENV{PERL_IIREX} = 1;
 
     fresh_perl_is(<<'PROG', "ok\n", {},
 my @failed;
@@ -1608,7 +1608,7 @@ PROG
 # In a (*fold_classes:...) a (?[ ]) that is an operand of another has to have
 # the same folding rules. Outside of one it can have its own.
 {
-    local $ENV{PERL_NUREX} = 1;
+    local $ENV{PERL_IIREX} = 1;
 
     my $run = <<'PROG';
 my @failed;
@@ -1679,7 +1679,7 @@ PROG
 # (*fold_classes:...) that includes those of several letters, which '!' leaves
 # out.
 {
-    local $ENV{PERL_NUREX} = 1;
+    local $ENV{PERL_IIREX} = 1;
 
     my $run = <<'PROG';
 my @failed;
@@ -1814,7 +1814,7 @@ PROG
 
 # A (*fold_break) stops the folds that go over it, and no others.
 {
-    local $ENV{PERL_NUREX} = 1;
+    local $ENV{PERL_IIREX} = 1;
 
     fresh_perl_is(<<'PROG', "ok\n", {}, "a fold break among pending folds");
 my @failed;
@@ -1841,7 +1841,7 @@ PROG
 # The start and the end of a lookaround are breaks for a fold, even if there
 # is nothing in it.
 {
-    use re 'nurex';
+    use re 'iirex';
     my %subject = (ff => "\x{FB00}", ffi => "\x{FB03}", plain => 'ff');
 
     my @cases = (
@@ -1934,7 +1934,7 @@ PROG
 # a condition, that has a quantifier, or that comes after a verb. The other
 # arm needs the matcher that lets folds go over the edges of nodes.
 {
-    use re 'nurex';
+    use re 'iirex';
     my $ff = "\x{FB00}";
     my $sharp_s = "\xDF";
     utf8::upgrade($sharp_s);
@@ -1980,7 +1980,7 @@ PROG
 # Everything that needs or keeps a position stands between two characters.
 # What only chooses or calls a part of the pattern does not.
 {
-    local $ENV{PERL_NUREX} = 1;
+    local $ENV{PERL_IIREX} = 1;
 
     fresh_perl_is(<<'PROG', "ok\n", {}, "groups, tests and calls around a fold under /ii");
 my @failed;
@@ -2081,7 +2081,7 @@ PROG
 }
 
 {
-    local $ENV{PERL_NUREX} = 1;
+    local $ENV{PERL_IIREX} = 1;
 
     fresh_perl_is(<<'PROG', "ok\n", {}, "pending folds respect scoped modifiers");
 my $sharp_s = "\xDF";
@@ -2105,7 +2105,7 @@ PROG
 }
 
 {
-    local $ENV{PERL_NUREX} = 1;
+    local $ENV{PERL_IIREX} = 1;
     local $ENV{PERL_FOLD_II} = 1;
 
     fresh_perl_is(<<'PROG', "ok\n", {}, "atomic groups work on the folded text");
@@ -2136,7 +2136,7 @@ PROG
 
 # Atomic groups and possessive repeats can commit inside a fold.
 {
-    local $ENV{PERL_NUREX} = 1;
+    local $ENV{PERL_IIREX} = 1;
 
     fresh_perl_is(<<'PROG', "ok\n", {}, "atomic and possessive commits inside a fold");
 my $st = "s\x{FB06}";
@@ -2168,7 +2168,7 @@ PROG
 # (*ACCEPT) can end an atomic group or a call inside a fold, as the end of
 # either can. Whatever else it ends needs a whole character there.
 {
-    local $ENV{PERL_NUREX} = 1;
+    local $ENV{PERL_IIREX} = 1;
     local $ENV{PERL_FOLD_II} = 1;
 
     fresh_perl_is(<<'PROG', "ok\n", {}, "(*ACCEPT) inside a fold");
@@ -2320,7 +2320,7 @@ PROG
 # (*asr:...) is a script run around an atomic group. The group keeps to its
 # choice inside a fold, and then the run cannot end there.
 {
-    use re 'nurex';
+    use re 'iirex';
     my %subject = (sharp_s => "\xDF", ss => 'ss', ffi => "\x{FB03}");
     utf8::upgrade($_) for values %subject;
 
@@ -2364,7 +2364,7 @@ PROG
 # (*fold_classes:...) needs to know the folds of its classes when the pattern
 # is compiled. What it refuses does not depend on /i or on PERL_FOLD_II.
 for my $fold_ii (0, 1) {
-    local $ENV{PERL_NUREX} = 1;
+    local $ENV{PERL_IIREX} = 1;
     local $ENV{PERL_FOLD_II} = $fold_ii;
 
     fresh_perl_is(<<'PROG', "ok\n", {},
@@ -2449,7 +2449,7 @@ PROG
 }
 
 for my $compiler (0, 1) {
-    local $ENV{PERL_NUREX} = $compiler;
+    local $ENV{PERL_IIREX} = $compiler;
     for my $simple (0, 1) {
         local $ENV{PERL_FOLD_II} = $simple;
         fresh_perl_is(<<'PROG', "ok\n", {},
@@ -2457,7 +2457,7 @@ my $long = '\N{U+17F.17F}';
 my @failed;
 for my $set ("[$long]", "(?[ [$long] ])", "(?[ [$long] + [X] ])",
              "(?[ [$long] - [X] ])", "(?[ [$long] & [$long] ])") {
-    for my $word ($set, $ENV{PERL_NUREX} ? "(*fc:$set)" : ()) {
+    for my $word ($set, $ENV{PERL_IIREX} ? "(*fc:$set)" : ()) {
         my $rx = qr/\A$word\z/iiaa;
         for my $s ("\xDF", "\x{1E9E}", "\x{17F}\x{17F}") {
             push @failed, $word unless $s =~ $rx;
@@ -2481,7 +2481,7 @@ PROG
 }
 
 for my $compiler (0, 1) {
-    local $ENV{PERL_NUREX} = $compiler;
+    local $ENV{PERL_IIREX} = $compiler;
     fresh_perl_is(<<'PROG', "ok\n", {},
 use strict;
 use warnings;
@@ -2495,7 +2495,7 @@ my @at;
 "ss" =~ /\A[\xDF\N{U+73.73}](?{ push @at, pos })x/iiu;
 push @failed, "duplicate ss: @at" unless "@at" eq '2';
 for my $flags (qw(iiu iiaa)) {
-    for my $fc (0, $ENV{PERL_NUREX} ? 1 : ()) {
+    for my $fc (0, $ENV{PERL_IIREX} ? 1 : ()) {
         for my $row (
             [$sharp, 'ss', $flags eq 'iiu' ? '2' : ''],
             [$ss, 'ss', '2'],
@@ -2521,14 +2521,14 @@ for my $flags (qw(iiu iiaa)) {
     }
 }
 # Keep a whole-character test separate when it reaches the same position.  The
-# union in a (?[ ]) of nurex has a text only once.
-my $union = $ENV{PERL_NUREX} ? '1' : '1 1';
+# union in a (?[ ]) of iirex has a text only once.
+my $union = $ENV{PERL_IIREX} ? '1' : '1 1';
 for my $row (
     [q{[\xDF\P{Digit}]}, '1 1'],
     [q{(?[ [\N{U+73.73}] + [^x] ])}, $union],
     [q{(?[ [\N{U+73.73}\xDF] - [x] ])}, $union],
     [q{(?[ [\N{U+73.73}\xDF] & [^x] ])}, '1'],
-    $ENV{PERL_NUREX} ? (
+    $ENV{PERL_IIREX} ? (
         [q{(*fc:(?[ [\xDF] + (~[x] & \N{U+73.73}) ]))}, '2'],
         [q{(*fc:(?[ [\xDF] & ~~\N{U+73.73} ]))}, '2'],
     ) : (),
@@ -2550,7 +2550,7 @@ PROG
 }
 
 {
-    local $ENV{PERL_NUREX} = 1;
+    local $ENV{PERL_IIREX} = 1;
     fresh_perl_is(<<'PROG', "ok\n", {},
 use strict;
 use warnings;
@@ -2581,9 +2581,9 @@ PROG
 # The search for a fold literal passes over a character only if no match can
 # begin there. A match can begin at a character that folds to the first
 # letter of the text, or to several letters that begin with it.
-for my $nurex (0, 1) {
+for my $iirex (0, 1) {
     for my $fold_ii (0, 1) {
-        local $ENV{PERL_NUREX}   = $nurex;
+        local $ENV{PERL_IIREX}   = $iirex;
         local $ENV{PERL_FOLD_II} = $fold_ii;
         delete local $ENV{PERL_FOLD_II} if !$fold_ii;
 
@@ -2681,16 +2681,16 @@ for my $case (
 }
 print @failed ? @failed : "ok\n";
 PROG
-                      "starts of a fold literal, PERL_NUREX=$nurex, "
+                      "starts of a fold literal, PERL_IIREX=$iirex, "
                       . "PERL_FOLD_II=$fold_ii");
     }
 }
 
 # Digits and the like have no other case, so the search can look for those
 # in the middle of a caseless word.
-for my $nurex (0, 1) {
+for my $iirex (0, 1) {
     for my $fold_ii (0, 1) {
-        local $ENV{PERL_NUREX}   = $nurex;
+        local $ENV{PERL_IIREX}   = $iirex;
         local $ENV{PERL_FOLD_II} = $fold_ii;
         delete local $ENV{PERL_FOLD_II} if !$fold_ii;
 
@@ -2744,14 +2744,14 @@ for my $case (
 }
 print @failed ? @failed : "ok\n";
 PROG
-                      "uncased text in a fold literal, PERL_NUREX=$nurex, "
+                      "uncased text in a fold literal, PERL_IIREX=$iirex, "
                       . "PERL_FOLD_II=$fold_ii");
     }
 }
 
 {
     local $ENV{PERL_FOLD_II} = 1;
-    local $ENV{PERL_NUREX} = 1;
+    local $ENV{PERL_IIREX} = 1;
     is(runperl(prog => q{
         my $rx = qr/[a-z\x{df} ]+[0-9]/iiu;
         for my $s (qq{\x{fb03}7}, qq{\x{fb05}7}, qq{\x{df}7}, q{ss7}, q{ssx}) {
@@ -2767,7 +2767,7 @@ PROG
 # to find the block, and that needs the fold flags as well.
 {
     local $ENV{PERL_FOLD_II} = 1;
-    local $ENV{PERL_NUREX} = 1;
+    local $ENV{PERL_IIREX} = 1;
     is(runperl(prog => q{
         use re q{eval};
         my $text = q{^(*fc:(?[ [\x{df}] & ~~\N{U+73.73} ]))(?{ $n++ })x};
@@ -2783,9 +2783,9 @@ PROG
 # the second character. It may pass over a start only when both second
 # characters are ASCII and differ, since either could otherwise be part of
 # a fold of several letters.
-for my $nurex (0, 1) {
+for my $iirex (0, 1) {
     for my $fold_ii (0, 1) {
-        local $ENV{PERL_NUREX}   = $nurex;
+        local $ENV{PERL_IIREX}   = $iirex;
         local $ENV{PERL_FOLD_II} = $fold_ii;
         delete local $ENV{PERL_FOLD_II} if !$fold_ii;
 
@@ -2873,7 +2873,7 @@ for my $case (
 
 print @failed ? @failed : "ok\n";
 PROG
-            "second character of a fold literal, PERL_NUREX=$nurex"
+            "second character of a fold literal, PERL_IIREX=$iirex"
           . " PERL_FOLD_II=$fold_ii");
     }
 }
@@ -2885,9 +2885,9 @@ PROG
 # letters from crossing it, so that form is the answer only under /d, where
 # no character of a byte subject has such a fold. Under the other rules the
 # same subject in UTF-8, which is matched by other code, gives the answer.
-for my $nurex (0, 1) {
+for my $iirex (0, 1) {
     for my $fold_ii (0, 1) {
-        local $ENV{PERL_NUREX}   = $nurex;
+        local $ENV{PERL_IIREX}   = $iirex;
         local $ENV{PERL_FOLD_II} = $fold_ii;
         delete local $ENV{PERL_FOLD_II} if !$fold_ii;
 
@@ -2946,7 +2946,7 @@ for my $class (@classes) {
 
 print @failed ? @failed[0 .. ($#failed > 20 ? 20 : $#failed)] : "ok\n";
 PROG
-            "repeated class on a byte subject, PERL_NUREX=$nurex"
+            "repeated class on a byte subject, PERL_IIREX=$iirex"
           . " PERL_FOLD_II=$fold_ii");
     }
 }
@@ -2955,9 +2955,9 @@ PROG
 # cannot begin a match, and passes over them when it meets them again. A
 # character whose fold begins as the fold of the text does is never one of
 # them, whatever follows it.
-for my $nurex (0, 1) {
+for my $iirex (0, 1) {
     for my $fold_ii (0, 1) {
-        local $ENV{PERL_NUREX}   = $nurex;
+        local $ENV{PERL_IIREX}   = $iirex;
         local $ENV{PERL_FOLD_II} = $fold_ii;
         delete local $ENV{PERL_FOLD_II} if !$fold_ii;
 
@@ -3032,14 +3032,14 @@ for my $case (@cases) {
 print @failed ? @failed[0 .. ($#failed > 10 ? 10 : $#failed)] : "ok\n";
 PROG
             "starts of a fold literal in text of other scripts,"
-          . " PERL_NUREX=$nurex PERL_FOLD_II=$fold_ii");
+          . " PERL_IIREX=$iirex PERL_FOLD_II=$fold_ii");
     }
 }
 
 {
     local $ENV{PERL_FOLD_II} = 1;
     fresh_perl_is(<<'PROG', "ok\n", {}, 'a repeat before a partial /aa fold');
-use re 'nurex';
+use re 'iirex';
 use strict;
 use warnings;
 my $sharp_s = "\x{DF}";
@@ -3066,8 +3066,8 @@ PROG
 SKIP: {
     my $locale = find_utf8_ctype_locale();
     skip('no UTF-8 locale', 2) unless defined $locale;
-    for my $nurex (0, 1) {
-        local $ENV{PERL_NUREX} = $nurex;
+    for my $iirex (0, 1) {
+        local $ENV{PERL_IIREX} = $iirex;
         local $ENV{LC_ALL} = $locale;
         local $ENV{PERL_FOLD_II} = 1;
         fresh_perl_is(<<'PROG', "ok\n", {},
@@ -3087,7 +3087,7 @@ for my $case (
 }
 print "ok\n";
 PROG
-                      "duplicate property in a locale class, compiler $nurex");
+                      "duplicate property in a locale class, compiler $iirex");
     }
 }
 
@@ -3095,7 +3095,7 @@ PROG
 # nodes. Text read under a different fold table, or a \G, stops the fold
 # where it is on the path, and nowhere else.
 {
-    use re 'nurex';
+    use re 'iirex';
     no warnings;
 
     my $half_ring = "\x{1E9A}";     # folds to "a\x{2BE}"
@@ -3169,7 +3169,7 @@ PROG
 # A class with one member above U+FF, alone or beside one that folds to
 # several characters, stops no fold elsewhere in the pattern
 {
-    use re 'nurex';
+    use re 'iirex';
     no warnings;
 
     for my $class ('[\x{430}\x{149}]', '[\x{430}\x{410}\x{149}]',
@@ -3203,7 +3203,7 @@ PROG
 
 # Nor does a class of the two cases of a letter where there is no /i
 {
-    use re 'nurex';
+    use re 'iirex';
     no warnings;
 
     for my $class ('[Bb]', '[\xE9\xC9]', '[\x{100}\x{101}]', '[\x{430}\x{410}]')
@@ -3221,7 +3221,7 @@ PROG
 
 # Nor does a character that a byte pattern cannot hold as text
 {
-    use re 'nurex';
+    use re 'iirex';
     no warnings;
 
     for my $char ('(?-i:(?l:\x{100}))', '(?-i:\x{80000001})') {
@@ -3239,7 +3239,7 @@ PROG
 {
     local $ENV{PERL_FOLD_II} = 1;
     fresh_perl_is(<<'PROG', "ok\n", {}, 'partial folds under /iiaa');
-use re 'nurex';
+use re 'iirex';
 use strict;
 use warnings;
 my $sharp_s = "\x{DF}";
@@ -3280,7 +3280,7 @@ PROG
 {
     local $ENV{PERL_FOLD_II} = 1;
     fresh_perl_is(<<'PROG', "ok\n", {}, 'fold classes under /aa');
-use re 'nurex';
+use re 'iirex';
 use strict;
 use warnings;
 my $sharp_s = "\x{DF}";
@@ -3317,7 +3317,7 @@ PROG
 {
     local $ENV{PERL_FOLD_II} = 1;
     fresh_perl_is(<<'PROG', "ok\n", {}, 'property fold points in scoped classes');
-use re 'nurex';
+use re 'iirex';
 use strict;
 use warnings;
 sub IsFoldMark { "0345\n" }
@@ -3355,7 +3355,7 @@ PROG
 # Under /aa a letter in a class shares no character with ASCII text outside,
 # also if the class has a member that folds to several characters
 {
-    use re 'nurex';
+    use re 'iirex';
     no warnings;
 
     for my $case (['a(?aa:[\x{2BE}\x{390}])',                       "\x{1E9A}"],
@@ -3377,7 +3377,7 @@ PROG
 # A class with a \P{} that has only sequences is still the alternation of its
 # members, so the ones that are written are letters of a fold
 {
-    use re 'nurex';
+    use re 'iirex';
     no warnings;
 
     my $not = '\P{na=KEYCAP DIGIT ONE}';
@@ -3419,7 +3419,7 @@ PROG
 {
     local $ENV{PERL_FOLD_II} = 1;
     fresh_perl_is(<<'PROG', "ok\n", {}, 'written long s in a mixed class under /aa');
-use re 'nurex';
+use re 'iirex';
 use strict;
 use warnings;
 my $sharp_s = "\x{DF}";
@@ -3449,7 +3449,7 @@ PROG
 {
     local $ENV{PERL_FOLD_II} = 1;
     fresh_perl_is(<<'PROG', "ok\n", {}, 'scoped /aa classes with a named set and a longer word');
-use re 'nurex';
+use re 'iirex';
 use strict;
 use warnings;
 my $sharp_s = chr utf8::unicode_to_native(0xDF);
@@ -3477,7 +3477,7 @@ PROG
 {
     local $ENV{PERL_FOLD_II} = 1;
     fresh_perl_is(<<'PROG', "ok\n", {}, 'a singleton extended set in an /aa fold class');
-use re 'nurex';
+use re 'iirex';
 use strict;
 use warnings;
 my $sharp_s = chr utf8::unicode_to_native(0xDF);
@@ -3510,7 +3510,7 @@ PROG
     # lookbehind that counts as a third of a character, as it does alone.
     local $ENV{PERL_FOLD_II} = 1;
     fresh_perl_is(<<'PROG', "ok\n", {}, 'a letter beside a longer member in a lookbehind');
-use re 'nurex';
+use re 'iirex';
 use strict;
 use warnings;
 # U+390 folds to U+3B9 U+308 U+301, and U+149 to U+2BC n.
@@ -3549,7 +3549,7 @@ PROG
 {
     local $ENV{PERL_FOLD_II} = 1;
     fresh_perl_is(<<'PROG', "ok\n", {}, 'name wildcards in (*fold_classes:...)');
-use re 'nurex';
+use re 'iirex';
 use strict;
 use warnings;
 no warnings 'experimental::uniprop_wildcards';
@@ -3653,8 +3653,8 @@ PROG
 # Elsewhere a name wildcard tests a whole character, also if it finds only one.
 # Written or named by itself, that character is a letter, which can be a part
 # of a longer fold.
-for my $nurex (0, 1) {
-    local $ENV{PERL_NUREX} = $nurex;
+for my $iirex (0, 1) {
+    local $ENV{PERL_IIREX} = $iirex;
     local $ENV{PERL_FOLD_II} = 1;
     fresh_perl_is(<<'PROG', "ok\n", {},
 use strict;
@@ -3728,7 +3728,7 @@ for my $case (
 }
 print @failed ? @failed : "ok\n";
 PROG
-                  "name wildcards for one character with PERL_NUREX=$nurex");
+                  "name wildcards for one character with PERL_IIREX=$iirex");
 }
 
 done_testing();

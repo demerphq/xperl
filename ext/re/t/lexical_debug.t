@@ -102,7 +102,7 @@ is($rendering, "deparse\noutside\noptimise\npretty\n",
    'DEPARSE and PRETTY enable separate lexical debug modes');
 
 my $ast = runperl(prog => <<'PROG', stderr => 1);
-use re qw(nurex);
+use re qw(iirex);
 use re Debug => qw(AST);
 my $rx = qr/a(?:b)c(?:x{2}){3}/;
 PROG
@@ -287,7 +287,7 @@ is($capture_limit, "1 1 Z\n", 'capture inspection stops without cutting off exec
 my $source_map = runperl(prog => <<'PROG', stderr => 1);
 my ($plain, $recorded);
 {
-    use re qw(nurex);
+    use re qw(iirex);
     $plain = qr/^(a|ab)c?$/;
     {
         use re Debug => qw(RECORD);
@@ -315,7 +315,7 @@ is($source_map, "unrecorded\nheader=0,10 prefix=1\ncandidate 2=5-6\n",
    'source map preserves disjoint prefix and individual TRIE word ranges');
 
 my $rewrite = runperl(prog => <<'PROG', stderr => 1);
-use re qw(nurex);
+use re qw(iirex);
 use re Debug => qw(RECORD);
 my $rx = qr/^(?:a{2}){3}$/;
 my ($metadata, $rendered) = re::_rewrite_info($rx);
@@ -352,13 +352,13 @@ PROG
 like($name_wildcard, qr/^no match$/m,
      'a wildcard on the Name property that matches a blank');
 
-# The two negations cancel out, so this is the sequence itself.  In nurex the
+# The two negations cancel out, so this is the sequence itself.  In iirex the
 # class takes one character of it
 my $twice_inverted = runperl(prog => <<'PROG', stderr => 1);
 use re Debug => q(COMPILE);
 print qq(1\x{FE0F}\x{20E3}) =~ /\A[^\P{na=KEYCAP DIGIT ONE}]/ ? qq(matched $+[0]\n) : qq(no match\n);
 PROG
-my $is_nurex = defined(&re::_is_nurex) && re::_is_nurex(qr/x/);
-my $length = $is_nurex ? 1 : 3;
+my $is_iirex = defined(&re::_is_iirex) && re::_is_iirex(qr/x/);
+my $length = $is_iirex ? 1 : 3;
 like($twice_inverted, qr/^matched $length$/m,
      'an inverted class of the \P{} of a named sequence');

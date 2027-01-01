@@ -136,9 +136,9 @@
 #ifdef PERL_IN_XSUB_RE
 #  include "re_comp.h"
 EXTERN_C const struct regexp_engine my_reg_engine;
-EXTERN_C const struct regexp_engine my_nurex_reg_engine;
+EXTERN_C const struct regexp_engine my_iirex_reg_engine;
 EXTERN_C const struct regexp_engine wild_reg_engine;
-EXTERN_C const struct regexp_engine wild_nurex_reg_engine;
+EXTERN_C const struct regexp_engine wild_iirex_reg_engine;
 #else
 #  include "regcomp.h"
 #endif
@@ -402,7 +402,7 @@ Perl_current_re_engine(pTHX)
 {
     PERL_ARGS_ASSERT_CURRENT_RE_ENGINE;
 
-    const regexp_engine *default_engine = NUREX_DEFAULT_ENGINE;
+    const regexp_engine *default_engine = IIREX_DEFAULT_ENGINE;
     SV *ptr;
     if (IN_PERL_COMPILETIME) {
         HV * const table = GvHV(PL_hintgv);
@@ -496,17 +496,17 @@ Perl_re_compile(pTHX_ SV * const pattern, U32 rx_flags)
 
 /* The comp() entry of the engine that uses the tree compiler. */
 REGEXP *
-Perl_nurex_re_compile(pTHX_ SV * const pattern, U32 rx_flags)
+Perl_iirex_re_compile(pTHX_ SV * const pattern, U32 rx_flags)
 {
-    PERL_ARGS_ASSERT_NUREX_RE_COMPILE;
+    PERL_ARGS_ASSERT_IIREX_RE_COMPILE;
 
     SV *pat = pattern; /* defeat constness! */
 
     return Perl_re_op_compile(aTHX_ &pat, 1, NULL,
 #ifdef PERL_IN_XSUB_RE
-                                &my_nurex_reg_engine,
+                                &my_iirex_reg_engine,
 #else
-                                &PL_nurex_reg_engine,
+                                &PL_iirex_reg_engine,
 #endif
                                 NULL, NULL, rx_flags, 0);
 }
@@ -1031,8 +1031,8 @@ S_take_code_block(pTHX_ RExC_state_t *pRExC_state, const char *start)
     const STRLEN offset = start - RExC_start;
 
     /* The tokenizer can record a block in an inline /x comment that the
-     * nurex parser has skipped.  It cannot supply the block at this offset. */
-    if (NUREX_ACTIVE(pRExC_state) && blocks) {
+     * iirex parser has skipped.  It cannot supply the block at this offset. */
+    if (IIREX_ACTIVE(pRExC_state) && blocks) {
         while (index < (U32)blocks->count && blocks->cb[index].start < offset)
             index++;
     }
@@ -2067,7 +2067,7 @@ static bool S_regcurly_extended(const char *s, const char *e,
                                 bool utf8);
 
 #include "regcomp_lint.inc"
-#  include "regcomp_nurex.inc"
+#  include "regcomp_iirex.inc"
 
 /* A greedy whitespace star includes a final newline, so even with $
  * its furthest successful endpoint must be the end of the subject. */
@@ -2184,7 +2184,7 @@ Perl_re_op_compile(pTHX_ SV ** const patternp, int pat_count,
     bool runtime_code = 0;
     bool runtime_code_compiled = false;
     bool can_reuse;
-    const bool use_nurex = NUREX_SELECTED(eng);
+    const bool use_iirex = IIREX_SELECTED(eng);
     scan_data_t data;
 
 #ifdef TRIE_STUDY_OPT
@@ -2522,22 +2522,22 @@ Perl_re_op_compile(pTHX_ SV ** const patternp, int pat_count,
 
     /* Do the parse */
     lint_begin(pRExC_state, initial_charset);
-    if (use_nurex) {
-        nurex_parse(pRExC_state, NULL);
+    if (use_iirex) {
+        iirex_parse(pRExC_state, NULL);
         if (pRExC_state->restart_for_folds) {
-            pRExC_state->nurex = NULL;
+            pRExC_state->iirex = NULL;
             flags = RESTART_PARSE;
             goto parse_finished;
         }
         check_outline(pRExC_state);
-        if (can_reuse && nurex_reuse_upgraded(pRExC_state, old_re)) {
+        if (can_reuse && iirex_reuse_upgraded(pRExC_state, old_re)) {
             DEBUG_COMPILE_r(re_printf("Reusing unchanged UTF-8 regexp\n"));
             SvREFCNT_dec_NN(Rx);
             RExC_rx_sv = NULL;
             LEAVE_with_name("re_op_compile");
             return old_re;
         }
-        nurex_compile_tree(pRExC_state);
+        iirex_compile_tree(pRExC_state);
         flags = HASWIDTH;
     }
     else if (reg(pRExC_state, 0, &flags, 1)) {
@@ -2646,8 +2646,8 @@ Perl_re_op_compile(pTHX_ SV ** const patternp, int pat_count,
      * for the regex engine.  We are ready to finish things up and look for
      * optimizations. */
 
-    /* Nurex does this once it has read the pattern. */
-    if (!use_nurex) {
+    /* iiRex does this once it has read the pattern. */
+    if (!use_iirex) {
         check_outline(pRExC_state);
         warn_ignored_keeps(pRExC_state);
     }
@@ -2678,8 +2678,8 @@ Perl_re_op_compile(pTHX_ SV ** const patternp, int pat_count,
     SetProgLen(RExC_rxi,RExC_size);
     RExC_rxi->is_utf8_pat = UTF;
 
-    /* Nurex dumps the bound tree before rewriting it. */
-    if (!use_nurex) {
+    /* iiRex dumps the bound tree before rewriting it. */
+    if (!use_iirex) {
         DEBUG_DUMP_PRE_OPTIMIZE_r({
             SV * const sv = sv_newmortal(); /* can this use RExC_mysv? */
             RXi_GET_DECL(RExC_rx, ri);
@@ -2695,11 +2695,11 @@ Perl_re_op_compile(pTHX_ SV ** const patternp, int pat_count,
         );
     }
 
-    if (!use_nurex && (RExC_seen & REG_RECURSE_SEEN)
+    if (!use_iirex && (RExC_seen & REG_RECURSE_SEEN)
         && (RExC_seen & REG_LOOKBEHIND_SEEN))
         check_lookbehind_calls(pRExC_state);
 
-    if (!use_nurex && (RExC_seen & REG_GPOS_SEEN) && RExC_text_before_gpos)
+    if (!use_iirex && (RExC_seen & REG_GPOS_SEEN) && RExC_text_before_gpos)
         RExC_cuts.early = RExC_cuts.early || calls_reach_cut(pRExC_state);
 
     /* XXXX To minimize changes to RE engine we always allocate
@@ -2710,7 +2710,7 @@ Perl_re_op_compile(pTHX_ SV ** const patternp, int pat_count,
         SAVEFREEPV(RExC_recurse);
     }
 
-    if (!use_nurex && (RExC_seen & REG_RECURSE_SEEN)) {
+    if (!use_iirex && (RExC_seen & REG_RECURSE_SEEN)) {
         /* Note, RExC_total_parens is 1 + the number of parens in a pattern.
          * So its 1 if there are no parens. */
         RExC_study_chunk_recursed_bytes = (RExC_total_parens >> 3) +
@@ -2767,8 +2767,8 @@ Perl_re_op_compile(pTHX_ SV ** const patternp, int pat_count,
         RExC_rx->intflags |= PREGf_NAUGHTY;
     scan = RExC_rxi->program + 1;		/* First BRANCH. */
 
-    if (use_nurex) {
-        minlen = nurex_install_search(pRExC_state);
+    if (use_iirex) {
+        minlen = iirex_install_search(pRExC_state);
     }
     else
     {
@@ -3094,12 +3094,12 @@ Perl_re_op_compile(pTHX_ SV ** const patternp, int pat_count,
             minlen = longest_length[0];
         */
     }
-    } /* end of the core optimizer, skipped under nurex */
+    } /* end of the core optimizer, skipped under iirex */
 
     RExC_rx->maxlen = RExC_maxlen;
     if (RExC_seen & REG_UNBOUNDED_QUANTIFIER_SEEN) {
         RExC_rx->extflags |= RXf_UNBOUNDED_QUANTIFIER_SEEN;
-        if (!use_nurex)
+        if (!use_iirex)
             RExC_rx->maxlen = REG_INFTY;
     }
 
@@ -3399,7 +3399,7 @@ Perl_re_op_compile(pTHX_ SV ** const patternp, int pat_count,
          */
         if (REGNODE_TYPE(fop) == NOTHING && nop == END)
             RExC_rx->extflags |= RXf_NULL;
-        else if (use_nurex ? pRExC_state->nurex->split_caret
+        else if (use_iirex ? pRExC_state->iirex->split_caret
                  : (fop == MBOL || (fop == SBOL && !SBOL_IS_ABSOLUTE(first)))
                    && nop == END)
             /* when fop is SBOL first->flags will be true only when it was
@@ -3480,7 +3480,7 @@ Perl_re_op_compile(pTHX_ SV ** const patternp, int pat_count,
     Newxz(RXp_OFFSp(RExC_rx), RXp_OFFS_COUNT(RExC_rx), regexp_paren_pair);
     /* assume we don't need to swap parens around before we match */
     DEBUG_TEST_r({
-        if (!use_nurex)
+        if (!use_iirex)
             re_printf("study_chunk_recursed_count: %lu\n",
                 (unsigned long)RExC_study_chunk_recursed_count);
     });
@@ -3542,11 +3542,11 @@ S_reg_scan_name(pTHX_ RExC_state_t *pRExC_state, U32 flags)
              * is told that the text is not UTF-8. The storage of a name
              * has no effect on how the rest of the pattern matches.
              *
-             * Nurex upgrades a pattern that must be UTF-8 after parsing
+             * iiRex upgrades a pattern that must be UTF-8 after parsing
              * it, where the old compiler restarts the parse. Its later
              * names are then upgraded even when they are ASCII, so that
              * the keys of %+ are the same with both. */
-            bool upgrade = pRExC_state->nurex && pRExC_state->nurex->need_utf8;
+            bool upgrade = pRExC_state->iirex && pRExC_state->iirex->need_utf8;
             const char *end = RExC_parse;
             for (; end < RExC_end && isWORDCHAR_L1(*end); end++) {
                 if (!isWORDCHAR_A(*end))
@@ -4677,14 +4677,14 @@ S_note_groups_inside(pTHX_ RExC_state_t *pRExC_state)
     RExC_rxi->last_inside = last;
     last[0] = (U16)groups;
 
-    const struct nurex_tree * const tree = pRExC_state->nurex;
+    const struct iirex_tree * const tree = pRExC_state->iirex;
     if (tree) {
         for (U32 n = 1; n <= groups; n++)
             last[n] = (U16)groups;
         for (U32 id = 0; id < tree->count; id++) {
-            const nurex_node * const node = tree->nodes[id];
+            const iirex_node * const node = tree->nodes[id];
             if (node->kind == NU_CAPTURE)
-                last[NUREX_CAPTURE_ID(node)] = node->last_capture;
+                last[IIREX_CAPTURE_ID(node)] = node->last_capture;
         }
         return;
     }
@@ -4787,7 +4787,7 @@ S_warn_ignored_keeps(pTHX_ RExC_state_t *pRExC_state)
  * lookaround or a (?(DEFINE)...) inside it adds no text and does not count.
  *
  * This needs the program as it was parsed, before the optimizer changes any
- * nodes. nurex_check_lookbehinds() does the same for nurex. */
+ * nodes. iirex_check_lookbehinds() does the same for iirex. */
 static void
 S_check_lookbehind_calls(pTHX_ RExC_state_t *pRExC_state)
 {
@@ -7576,7 +7576,7 @@ S_decode_bslash_N(pTHX_ RExC_state_t *pRExC_state, AV **sequence,
      * [^\n].  The latter is assumed when the {...} following the \N is a legal
      * quantifier, or if there is no '{' at all */
     if (*p != '{'
-        || S_regcurly_extended(p, RExC_end, NULL, NUREX_ACTIVE(pRExC_state),
+        || S_regcurly_extended(p, RExC_end, NULL, IIREX_ACTIVE(pRExC_state),
                                cBOOL(UTF)))
     {
         RExC_parse_set(p);
@@ -12067,7 +12067,7 @@ S_regex_set_guarded(pTHX_ SV * set)
            : NULL;
 }
 
-/* The single characters of a set in nurex are worked on as a list of terms,
+/* The single characters of a set in iirex are worked on as a list of terms,
  * arrays indexed by enum set_term.  It has those that the set always matches,
  * with no tests, and those of SET_GUARDED.  At any position no character is in
  * two terms whose tests hold.  All the lists of terms and tests are mortal. */
@@ -12431,10 +12431,10 @@ S_new_set_from_terms(pTHX_ AV * terms, AV * sequences, const bool negated,
     return MUTABLE_SV(result);
 }
 
-/* As join_regex_sets(), for nurex, where a set can have characters with
+/* As join_regex_sets(), for iirex, where a set can have characters with
  * tests. */
 static SV *
-S_nurex_join_sets(pTHX_ RExC_state_t *pRExC_state, const char my_operator,
+S_iirex_join_sets(pTHX_ RExC_state_t *pRExC_state, const char my_operator,
                         SV * lhs, SV * rhs)
 {
     AV * a;
@@ -12499,11 +12499,11 @@ S_nurex_join_sets(pTHX_ RExC_state_t *pRExC_state, const char my_operator,
     return result;
 }
 
-/* Does the '!' of (?[ ]) in nurex, on an operand whose reference it takes
+/* Does the '!' of (?[ ]) in iirex, on an operand whose reference it takes
  * over.  The result has one character, where no member of the operand matches.
  * So those that aren't in the operand have a test for its longer members. */
 static SV *
-S_nurex_complement_set(pTHX_ RExC_state_t *pRExC_state, SV * set)
+S_iirex_complement_set(pTHX_ RExC_state_t *pRExC_state, SV * set)
 {
     AV * sequences;
     bool negated;
@@ -12550,10 +12550,10 @@ S_nurex_complement_set(pTHX_ RExC_state_t *pRExC_state, SV * set)
     return result;
 }
 
-/* As full_complement_regex_set(), for nurex, where a set can have characters
+/* As full_complement_regex_set(), for iirex, where a set can have characters
  * with tests. */
 static SV *
-S_nurex_full_complement_set(pTHX_ RExC_state_t *pRExC_state, SV * set)
+S_iirex_full_complement_set(pTHX_ RExC_state_t *pRExC_state, SV * set)
 {
     AV * sequences;
     bool negated;
@@ -13081,9 +13081,9 @@ S_class_regex_set(pTHX_ RExC_state_t *pRExC_state, SV * chars, AV * sequences,
     bool negated = false;
     U8 singles = has_singles ? SINGLES_SOME : SINGLES_NONE;
 
-    /* The operators of nurex work on the texts that can match, except for
+    /* The operators of iirex work on the texts that can match, except for
      * those on the words in a (*fold_classes:...) */
-    const bool has_texts = NUREX_ACTIVE(pRExC_state)
+    const bool has_texts = IIREX_ACTIVE(pRExC_state)
                         && SET_SEQUENCES_FOLD_FULL
                         && ! SET_HAS_WORDS;
 
@@ -13091,8 +13091,8 @@ S_class_regex_set(pTHX_ RExC_state_t *pRExC_state, SV * chars, AV * sequences,
                    : ASCII_FOLD_RESTRICTED ? SET_TEXTS_FULL_AA
                                            : SET_TEXTS_FULL;
 
-    /* In nurex, begin with the characters that are written */
-    if (invert && NUREX_ACTIVE(pRExC_state) && ! SET_HAS_WORDS) {
+    /* In iirex, begin with the characters that are written */
+    if (invert && IIREX_ACTIVE(pRExC_state) && ! SET_HAS_WORDS) {
         invlist_invert_(chars);
     }
 
@@ -13129,7 +13129,7 @@ S_class_regex_set(pTHX_ RExC_state_t *pRExC_state, SV * chars, AV * sequences,
 
     /* There the class is the union of its members.  None of this is needed for
      * sets of words, as a complement there is only a set of characters */
-    if (NUREX_ACTIVE(pRExC_state) && ! SET_HAS_WORDS) {
+    if (IIREX_ACTIVE(pRExC_state) && ! SET_HAS_WORDS) {
         SV * set = new_regex_set(chars, all, false, singles, texts);
 
         for (Size_t i = 0; complements && i < av_count(complements); i++) {
@@ -13161,14 +13161,14 @@ S_class_regex_set(pTHX_ RExC_state_t *pRExC_state, SV * chars, AV * sequences,
 
             /* The complement of a set without tests is never refused, so
              * 'set' can't be lost before the union takes it over */
-            set = S_nurex_join_sets(aTHX_ pRExC_state, '|', set,
-                    S_nurex_complement_set(aTHX_ pRExC_state,
+            set = S_iirex_join_sets(aTHX_ pRExC_state, '|', set,
+                    S_iirex_complement_set(aTHX_ pRExC_state,
                         new_regex_set(excluded, folded, false,
                                       SvOK(others_chars) ? SINGLES_SOME
                                                          : SINGLES_NONE,
                                       texts)));
         }
-        return invert ? S_nurex_complement_set(aTHX_ pRExC_state, set) : set;
+        return invert ? S_iirex_complement_set(aTHX_ pRExC_state, set) : set;
     }
 
     /* Each \P{} joins the rest as the negated set that it is */
@@ -13377,8 +13377,8 @@ redo_curchar:
                     && UCHARAT(RExC_parse + 1) == '?'
                     && strchr("^" STD_PAT_MODS, *(RExC_parse + 2)))
                 {
-                    if (return_invlist && pRExC_state->nurex) {
-                        current = nurex_interpolated_set(pRExC_state,
+                    if (return_invlist && pRExC_state->iirex) {
+                        current = iirex_interpolated_set(pRExC_state,
                                                          RExC_flags,
                                                          flagp, depth);
                         RETURN_FAIL_ON_RESTART_FLAGP(flagp);
@@ -13502,7 +13502,7 @@ redo_curchar:
                  * to fool regclass() into thinking it is part of a
                  * '[[:posix:]]'. */
                 if (! is_posix_class) {
-                    if (pRExC_state->nurex
+                    if (pRExC_state->iirex
                         && near_posix_class(RExC_parse + 1, RExC_end, NULL))
                     {
                         vFAIL("Malformed POSIX class in regex set");
@@ -13694,8 +13694,8 @@ redo_curchar:
                     goto bad_syntax;
                 }
 
-                rhs = NUREX_ACTIVE(pRExC_state)
-                      ? S_nurex_join_sets(aTHX_ pRExC_state, stacked_operator,
+                rhs = IIREX_ACTIVE(pRExC_state)
+                      ? S_iirex_join_sets(aTHX_ pRExC_state, stacked_operator,
                                           lhs, rhs)
                       : join_regex_sets(stacked_operator, lhs, rhs);
 
@@ -13720,8 +13720,8 @@ redo_curchar:
                 av_push_simple(stack, newSVuv(curchar));
                 break;
 
-            case '~':   /* The same, but only nurex has it */
-                if (pRExC_state->nurex) {
+            case '~':   /* The same, but only iirex has it */
+                if (pRExC_state->iirex) {
                     RExC_set_has_tilde = true;
                     lint_set_operator(pRExC_state, curchar);
                     av_push_simple(stack, newSVuv(curchar));
@@ -13763,10 +13763,10 @@ redo_curchar:
                     }
 
                     current = curchar == '~'
-                              ? S_nurex_full_complement_set(aTHX_
+                              ? S_iirex_full_complement_set(aTHX_
                                                     pRExC_state, current)
-                              : NUREX_ACTIVE(pRExC_state) && ! SET_HAS_WORDS
-                              ? S_nurex_complement_set(aTHX_ pRExC_state,
+                              : IIREX_ACTIVE(pRExC_state) && ! SET_HAS_WORDS
+                              ? S_iirex_complement_set(aTHX_ pRExC_state,
                                                        current)
                               : complement_regex_set(current);
                     if (   curchar == '!'
@@ -14291,8 +14291,8 @@ S_long_fold_key(pTHX_ RExC_state_t *pRExC_state, const UV value,
  * Characters with the same fold match the same text, so one alternative does
  * for all of them.  'seen' has the folds that the class has so far, and starts
  * as NULL, and '*repeated' is set to true if one was there already.  Neither is
- * used with 'resolved', as nurex needs to know of each character, and does
- * this itself in S_nurex_drop_class_copies(). */
+ * used with 'resolved', as iirex needs to know of each character, and does
+ * this itself in S_iirex_drop_class_copies(). */
 static bool
 S_add_long_fold(pTHX_ RExC_state_t *pRExC_state, resolved_regclass *resolved,
                       AV **multi_char_matches, HV **seen, bool *repeated,
@@ -14474,7 +14474,7 @@ S_near_posix_class(pTHX_ const char *s, const char * const e,
     return problem;
 }
 
-/* Warn in nurex about what looks like a POSIX class but isn't one, or refuse it
+/* Warn in iirex about what looks like a POSIX class but isn't one, or refuse it
  * under "use re 'strict'".  's' is just after a '['.  If that opens the class
  * that is being parsed, 'close' is the ']' that ends it, and otherwise it is
  * NULL.
@@ -14486,10 +14486,10 @@ S_near_posix_class(pTHX_ const char *s, const char * const e,
  *  2) Otherwise, near_posix_class() finds the name of a class.
  */
 static void
-S_nurex_check_posix(pTHX_ RExC_state_t *pRExC_state, const char * const s,
+S_iirex_check_posix(pTHX_ RExC_state_t *pRExC_state, const char * const s,
                           const char * const close)
 {
-    PERL_ARGS_ASSERT_NUREX_CHECK_POSIX;
+    PERL_ARGS_ASSERT_IIREX_CHECK_POSIX;
 
     SV * msg;
 
@@ -14647,7 +14647,7 @@ S_sequences_pattern(pTHX_ RExC_state_t *pRExC_state, AV * sequences)
     return pattern;
 }
 
-/* Add a sequence member to the nurex choices or the classic substitute
+/* Add a sequence member to the iirex choices or the classic substitute
  * pattern. In a class of folded words the key and the match length both
  * come from the full fold, with /aa keeping non-ASCII letters apart. */
 static AV *
@@ -15181,7 +15181,7 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
     char *not_posix_region_end = RExC_parse - 1;
 
     AV* posix_warnings = NULL;
-    const bool do_posix_warnings = ! pRExC_state->nurex
+    const bool do_posix_warnings = ! pRExC_state->iirex
                                 && (RExC_strict || ckWARN(WARN_REGEXP));
 
     /* Under 'use re "strict"', if what the messages in 'posix_warnings' are
@@ -15245,9 +15245,9 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
         refuse_posix = cBOOL(near_posix_class(orig_parse, RExC_end, NULL));
     }
 
-    /* Check that they didn't say [:posix:] instead of [[:posix:]].  Nurex does
+    /* Check that they didn't say [:posix:] instead of [[:posix:]].  iiRex does
      * this at the end of the class. */
-    if (   ! pRExC_state->nurex
+    if (   ! pRExC_state->iirex
         && ! ret_invlist
         && MAYBE_POSIXCC(UCHARAT(RExC_parse)))
     {
@@ -15384,7 +15384,7 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
             }
 
             if (namedclass == OOB_NAMEDCLASS) {
-                if (! pRExC_state->nurex) {
+                if (! pRExC_state->iirex) {
                     if (   RExC_strict
                         && near_posix_class(RExC_parse, RExC_end, NULL))
                     {
@@ -15392,7 +15392,7 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                     }
                 }
                 else if (! ret_invlist) {
-                    nurex_check_posix(pRExC_state, RExC_parse, NULL);
+                    iirex_check_posix(pRExC_state, RExC_parse, NULL);
                 }
                 else if (near_posix_class(RExC_parse, RExC_end, NULL)) {
                     vFAIL("Malformed POSIX class in regex set");
@@ -15411,7 +15411,7 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                                       " character class");
             }
         }
-        else if (   ! pRExC_state->nurex
+        else if (   ! pRExC_state->iirex
                  && RExC_parse - 1 > not_posix_region_end
                  && MAYBE_POSIXCC(value))
         {
@@ -15809,7 +15809,7 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                      * official Unicode */
                     bool user_defined = false;
                     AV * strings = NULL;
-                    const bool tree_parser = NUREX_ACTIVE(pRExC_state);
+                    const bool tree_parser = IIREX_ACTIVE(pRExC_state);
 
                     /* Set true if it names a character or sequence, as in
                      * \p{Name=...} */
@@ -15838,7 +15838,7 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                                             &user_defined, &is_name, NULL,
                                             true, /* Only that */
                                             msg, 0, NULL, 0,
-                                            NUREX_SELECTED(RExC_rx->engine));
+                                            IIREX_SELECTED(RExC_rx->engine));
                         if (! is_name) {
                             REQUIRE_UNI_RULES_OR_PROMOTE(flagp, 0);
                         }
@@ -15862,7 +15862,7 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                                             0, /* Base level */
                                             deprecated_msg,
                                             RExC_pm_flags & (PMf_STRICT|PMf_LINT),
-                                            NUREX_SELECTED(RExC_rx->engine)
+                                            IIREX_SELECTED(RExC_rx->engine)
                                            );
                     if (SvCUR(msg)) {   /* Assumes any error causes a msg */
                         if (tree_parser) {
@@ -16030,7 +16030,7 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
 
                                 /* A rewritten class reads the \P{} again, and
                                  * folds the single characters in it then */
-                                if (   pRExC_state->nurex && others
+                                if (   pRExC_state->iirex && others
                                     && FOLD
                                     && (name_prop || name_wildcard))
                                 {
@@ -16067,7 +16067,7 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                                 /* What is counted for 'ret_invlist' has one
                                  * element for each in the list */
                                 if (   ret_invlist && repeated
-                                    && ! NUREX_ACTIVE(pRExC_state))
+                                    && ! IIREX_ACTIVE(pRExC_state))
                                 {
                                     element_count--;
                                 }
@@ -16075,7 +16075,7 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
 
                             if (    kept
                                 && ! only_chars
-                                && (   NUREX_ACTIVE(pRExC_state)
+                                && (   IIREX_ACTIVE(pRExC_state)
                                     || (! invert && ! ret_invlist))
                                 && ! (   stop_at_1
                                       && RExC_in_multi_char_class))
@@ -16083,7 +16083,7 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                                 /* It becomes an alternative of its own,
                                  * so this class doesn't have it.  (By
                                  * itself in the rewritten parse, it is
-                                 * that alternative.)  Nurex also keeps
+                                 * that alternative.)  iiRex also keeps
                                  * it apart in an inverted class and in an
                                  * operand of (?[ ]). */
                                 prop_definition = NULL;
@@ -16434,7 +16434,7 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
 
 #ifdef DEBUGGING
                 if (hex_start[1] != '{')
-                    nurex_note_spelling(pRExC_state, hex_start, RExC_parse,
+                    iirex_note_spelling(pRExC_state, hex_start, RExC_parse,
                                         NU_SHORT_HEX);
 #endif
                 if (value < 256) {
@@ -16460,9 +16460,9 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                                                        grok_c_char));
                 }
                 else if (   message
-                         /* In (?[ ]) nurex leaves it to the check below, which
+                         /* In (?[ ]) iirex leaves it to the check below, which
                           * has a warning for every way to write a number */
-                         && ! (ret_invlist && pRExC_state->nurex)
+                         && ! (ret_invlist && pRExC_state->iirex)
                          && TO_OUTPUT_WARNINGS(RExC_parse))
                 {
                     warn_non_literal_string(RExC_parse, packed_warn, message);
@@ -16479,7 +16479,7 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
                     numlen = (ret_invlist) ? 4 : 3;
                     value = grok_oct(--RExC_parse, &numlen, &flags, NULL);
                     RExC_parse_inc_by(numlen);
-                    NUREX_NOTE_SPELLING(pRExC_state, RExC_parse - numlen,
+                    IIREX_NOTE_SPELLING(pRExC_state, RExC_parse - numlen,
                                         RExC_parse, NU_OCTAL_DIGITS);
                     if (ret_invlist && numlen != 3) {
 
@@ -17083,10 +17083,10 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
         range = 0; /* this range (if it was one) is done now */
     } /* End of loop through all the text within the brackets */
 
-    if (   pRExC_state->nurex && ! ret_invlist && ! stop_at_1
+    if (   pRExC_state->iirex && ! ret_invlist && ! stop_at_1
         && RExC_parse < RExC_end)
     {
-        nurex_check_posix(pRExC_state, orig_parse, RExC_parse);
+        iirex_check_posix(pRExC_state, orig_parse, RExC_parse);
     }
 
     if (UNLIKELY(RExC_lint) && ! invert && element_count == 0) {
@@ -17190,7 +17190,7 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
      * of that sequence, and it isn't in the class otherwise.  The single
      * characters come out right as they are.
      *
-     * In nurex an inverted class always matches one character, so there the
+     * In iirex an inverted class always matches one character, so there the
      * complements stay. */
     if (invert && complements && ! ret_invlist && ! resolved) {
         const Size_t count = av_count(complements);
@@ -17430,7 +17430,7 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
         && FOLD && !invert && cp_foldable_list && !wildcard_letters
         && !cp_list && !posixes && !nposixes && !simple_posixes && !properties
         && !posixl
-        && nurex_class_literal(pRExC_state, cp_foldable_list,
+        && iirex_class_literal(pRExC_state, cp_foldable_list,
                                &resolved->codepoint))
     {
         resolved->folded_literal = true;
@@ -17954,9 +17954,9 @@ S_regclass_internal(pTHX_ RExC_state_t *pRExC_state, I32 *flagp, U32 depth,
         if (set_sequences || complements) {
 
             /* Each \P{} in 'complements' was counted as an element too, but
-             * for nurex */
+             * for iirex */
             const UV others = element_count
-                              - (complements && ! NUREX_ACTIVE(pRExC_state)
+                              - (complements && ! IIREX_ACTIVE(pRExC_state)
                                  ? av_count(complements) : 0);
 
             *ret_invlist = class_regex_set(pRExC_state, cp_list, set_sequences,
@@ -18613,7 +18613,7 @@ Perl_get_re_gclass_aux_data(pTHX_ const regexp *prog, const regnode* node, U8 do
                             &user_defined,
                             msg,
                             0,              /* base level call */
-                            NUREX_SELECTED(prog->engine)
+                            IIREX_SELECTED(prog->engine)
                            );
 
                     if (SvCUR(msg)) {
@@ -18847,7 +18847,7 @@ S_reg_skipcomment(pTHX_ RExC_state_t *pRExC_state,
     while (*p < p_end) {
         if (**p == '\n') {
             (*p)++;
-            NUREX_NOTE_IGNORED(pRExC_state, p0, *p, true);
+            IIREX_NOTE_IGNORED(pRExC_state, p0, *p, true);
             return;
         }
 
@@ -18915,7 +18915,7 @@ S_reg_skipcomment(pTHX_ RExC_state_t *pRExC_state,
         (*p)++;
     }
 
-    NUREX_NOTE_IGNORED(pRExC_state, p0, *p, true);
+    IIREX_NOTE_IGNORED(pRExC_state, p0, *p, true);
 
     /* we ran off the end of the pattern without ending the comment, so we have
      * to add an \n when wrapping */
@@ -18954,7 +18954,7 @@ S_skip_to_be_ignored_text(pTHX_ RExC_state_t *pRExC_state,
                 (*p)++;
             }
             (*p)++;
-            NUREX_NOTE_IGNORED(pRExC_state, comment, *p, use_xmod);
+            IIREX_NOTE_IGNORED(pRExC_state, comment, *p, use_xmod);
             lint_ignored(pRExC_state, comment, *p);
             continue;
         }
@@ -18978,7 +18978,7 @@ S_skip_to_be_ignored_text(pTHX_ RExC_state_t *pRExC_state,
                 }
             }
             if (*p != save_p) {
-                NUREX_NOTE_IGNORED(pRExC_state, save_p, *p, true);
+                IIREX_NOTE_IGNORED(pRExC_state, save_p, *p, true);
                 lint_ignored(pRExC_state, save_p, *p);
                 continue;
             }
@@ -20373,21 +20373,21 @@ S_get_extended_utf8_msg(pTHX_ const UV cp)
 static REGEXP *
 S_compile_wildcard(pTHX_ const char * subpattern, const STRLEN len,
                          const bool ignore_case, const U32 tolerance_flags,
-                         const bool nurex)
+                         const bool iirex)
 {
     PERL_ARGS_ASSERT_COMPILE_WILDCARD;
 
     /* Pretends that the input subpattern is qr/subpattern/aam, compiling it
      * possibly with /i if the 'ignore_case' parameter is true.  Use /aa
      * because nothing outside of ASCII will match.  Use /m because the input
-     * string may be a bunch of lines strung together.  'nurex' selects the
+     * string may be a bunch of lines strung together.  'iirex' selects the
      * compiler, so that the subpattern uses the same one as the pattern it
      * came from.
      *
      * Also sets up the debugging info */
 
     U32 flags = PMf_MULTILINE|PMf_WILDCARD;
-    if (nurex)
+    if (iirex)
         flags |= tolerance_flags;
     U32 rx_flags;
     SV * subpattern_sv = newSVpvn_flags(subpattern, len, SVs_TEMP);
@@ -20404,7 +20404,7 @@ S_compile_wildcard(pTHX_ const char * subpattern, const STRLEN len,
 
 #ifndef PERL_IN_XSUB_RE
     subpattern_re = Perl_re_op_compile(aTHX_ &subpattern_sv, 1, NULL,
-                                             nurex ? &PL_nurex_reg_engine
+                                             iirex ? &PL_iirex_reg_engine
                                                    : &PL_core_reg_engine,
                                              NULL, NULL,
                                              rx_flags, flags);
@@ -20414,8 +20414,8 @@ S_compile_wildcard(pTHX_ const char * subpattern, const STRLEN len,
          * to output the wildcard matching.  This uses whatever
          * 'use re "Debug ..." is in effect */
         subpattern_re = Perl_re_op_compile(aTHX_ &subpattern_sv, 1, NULL,
-                                                 nurex
-                                                 ? &my_nurex_reg_engine
+                                                 iirex
+                                                 ? &my_iirex_reg_engine
                                                  : &my_reg_engine,
                                                  NULL, NULL,
                                                  rx_flags, flags);
@@ -20428,8 +20428,8 @@ S_compile_wildcard(pTHX_ const char * subpattern, const STRLEN len,
          * execution, so no execution debugging as a result of re.pm will be
          * displayed. */
         subpattern_re = Perl_re_op_compile(aTHX_ &subpattern_sv, 1, NULL,
-                                                 nurex
-                                                 ? &wild_nurex_reg_engine
+                                                 iirex
+                                                 ? &wild_iirex_reg_engine
                                                  : &wild_reg_engine,
                                                  NULL, NULL,
                                                  rx_flags, flags);
@@ -20513,7 +20513,7 @@ S_handle_user_defined_property(pTHX_
     SV * msg,                   /* Any error or warning msg(s) are appended to
                                    this */
     const STRLEN level,         /* Recursion level of this call */
-    const bool nurex)           /* Compile any wildcard subpattern with the
+    const bool iirex)           /* Compile any wildcard subpattern with the
                                    tree compiler */
 {
     PERL_ARGS_ASSERT_HANDLE_USER_DEFINED_PROPERTY;
@@ -20705,7 +20705,7 @@ S_handle_user_defined_property(pTHX_
                                                 : level + 1,
                                                NULL,
                                                0,
-                                               nurex
+                                               iirex
                                               );
         if (this_definition == NULL) {
             goto return_failure;    /* 'msg' should have had the reason
@@ -20906,10 +20906,10 @@ S_parse_uniprop_string(pTHX_
     const STRLEN level,         /* Recursion level of this call */
     SV * deprecated_msg,        /* If not NULL, set to the text about a
                                    deprecated property instead of warning.
-                                   In nurex a value selected by a wildcard
+                                   In iirex a value selected by a wildcard
                                    is included, but no other component */
     const U32 tolerance_flags,  /* Strict or lint flags for a written wildcard */
-    const bool nurex)           /* Compile any wildcard subpattern with the
+    const bool iirex)           /* Compile any wildcard subpattern with the
                                    tree compiler */
 {
     PERL_ARGS_ASSERT_PARSE_UNIPROP_STRING;
@@ -21179,7 +21179,7 @@ S_parse_uniprop_string(pTHX_
                      * it. */
                     if (handle_names_wildcard(revised_name, revised_name_len,
                                               &prop_definition,
-                                              strings, tolerance_flags, nurex))
+                                              strings, tolerance_flags, iirex))
                     {
                         if (prop_definition) {
                             sv_2mortal(prop_definition);
@@ -21201,7 +21201,7 @@ S_parse_uniprop_string(pTHX_
                 subpattern_re = compile_wildcard(name + i,
                                                  name_len - i - 1 - escaped,
                                                  true, /* /i */
-                                                 tolerance_flags, nurex
+                                                 tolerance_flags, iirex
                                                 );
 
                 /* For each legal property value, see if the supplied pattern
@@ -21242,9 +21242,9 @@ S_parse_uniprop_string(pTHX_
                                                            false,
                                                            msg,
                                                            level + 1,
-                                                           nurex ? deprecated_msg
+                                                           iirex ? deprecated_msg
                                                                  : NULL,
-                                                           0, nurex);
+                                                           0, iirex);
                         invlist_union_(prop_definition, sub_invlist,
                                        &prop_definition);
                     }
@@ -21943,7 +21943,7 @@ S_parse_uniprop_string(pTHX_
                                                     deferrable,
                                                     contents, user_defined_ptr,
                                                     msg,
-                                                    level, nurex);
+                                                    level, iirex);
                 }
             }
 
@@ -22312,7 +22312,7 @@ S_parse_uniprop_string(pTHX_
                                                           pu_definition,
                                                           &dummy,
                                                           msg,
-                                                          level, nurex);
+                                                          level, iirex);
                 if (TAINT_get) {
                     if (SvCUR(msg) > 0) sv_catpvs(msg, "; ");
                     sv_catpvs(msg, "Insecure private-use override");
@@ -22408,7 +22408,7 @@ S_handle_names_wildcard(pTHX_ const char * wname, /* wildcard name to match */
                               SV ** prop_definition,
                               AV ** strings,
                               const U32 tolerance_flags,
-                              const bool nurex)
+                              const bool iirex)
 {
     PERL_ARGS_ASSERT_HANDLE_NAMES_WILDCARD;
 
@@ -22493,7 +22493,7 @@ S_handle_names_wildcard(pTHX_ const char * wname, /* wildcard name to match */
 
     /* Compile the subpattern consisting of the name being looked for */
     subpattern_re = compile_wildcard(wname, wname_len, false /* /-i */,
-                                     tolerance_flags, nurex);
+                                     tolerance_flags, iirex);
 
     must_sv = re_intuit_string(subpattern_re);
     if (must_sv) {
@@ -22795,7 +22795,7 @@ S_handle_names_wildcard(pTHX_ const char * wname, /* wildcard name to match */
             SV * empties = NULL;
 
             (void) handle_names_wildcard(empties_pat, strlen(empties_pat),
-                                         &empties, nurex);
+                                         &empties, iirex);
 
             invlist_union_complement_2nd_(*prop_definition, empties, prop_definition);
             SvREFCNT_dec_NN(empties);

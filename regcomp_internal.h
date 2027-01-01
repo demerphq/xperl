@@ -91,7 +91,7 @@ typedef struct study_call {
 /* The RExC_seen flags for a backtracking verb and for a code block that
  * must run as written. With either, the result can depend on which
  * positions and paths the executor tries, so most search planning and
- * the rewrites that change those are skipped. Used by nurex only. */
+ * the rewrites that change those are skipped. Used by iirex only. */
 enum { NU_SEEN_VERB_OR_CODE = REG_PESSIMIZE_SEEN | REG_VERBARG_SEEN };
 
 /* The parts of a \P{} that has a sequence of characters in what it is the
@@ -102,7 +102,7 @@ enum class_complement {
                              * it, or undef if there are none */
     COMPLEMENT_SOURCE,      /* The text of the \P{} */
     COMPLEMENT_UTF8_LOCALE  /* The list for a UTF-8 locale.  This is only there
-                             * in nurex, if the characters fold under /l.
+                             * in iirex, if the characters fold under /l.
                              * COMPLEMENT_CHARS then has no folds that depend on
                              * the locale */
 };
@@ -119,7 +119,7 @@ enum regex_set_part {
                      * sequences.  It then matches one character, in SET_CHARS,
                      * where none of the sequences does.
                      *
-                     * In nurex this is about the longer members alone, and
+                     * In iirex this is about the longer members alone, and
                      * true if they are all but those in SET_SEQUENCES, as a
                      * '~' leaves them.  Such a set can be an operand, but it
                      * can't be matched */
@@ -129,7 +129,7 @@ enum regex_set_part {
                      * some sequence does or doesn't match, as an array of
                      * arrays indexed by enum set_term.  No two of these can
                      * match at one position, nor can one of them and SET_CHARS.
-                     * Only nurex has this element, and only for a set that
+                     * Only iirex has this element, and only for a set that
                      * has such characters */
 };
 
@@ -161,7 +161,7 @@ enum set_test {
 #define MAX_SET_TEXT_LETTERS 100000
 
 /* The array of a folded word has a position for each letter, then these
- * elements.  Only nurex has them.  A word has more letters than any character
+ * elements.  Only iirex has them.  A word has more letters than any character
  * folds to, so no single character matches it. */
 enum folded_word {
     WORD_STARTS,    /* The inversion list of what it can start with */
@@ -314,7 +314,7 @@ typedef struct {
                              before a \G was passed, or NULL */
     SV *closed_calls;     /* Those of them called where 'closed' is true, or
                              NULL */
-    SV *moves;            /* An array of reg_cut_move for nurex, or NULL */
+    SV *moves;            /* An array of reg_cut_move for iirex, or NULL */
 } reg_cut_rule;
 
 /* A sequence of pieces. The fields say of it what the ones above say of an
@@ -330,7 +330,7 @@ typedef struct reg_cut_sequence {
 } reg_cut_sequence;
 
 /* A piece that begins with a \G, and how many cuts are directly before it.
- * Nurex keeps these until it knows whether the \G has to move. */
+ * iiRex keeps these until it knows whether the \G has to move. */
 typedef struct {
     U32 piece;            /* The node of the piece */
     U32 cuts;
@@ -353,7 +353,7 @@ typedef struct reg_cut_group {
 } reg_cut_group;
 
 struct RExC_state_t {
-    struct nurex_tree *nurex;
+    struct iirex_tree *iirex;
     U32 *class_slots;   /* Open-addressed index into the current reg_data */
     U32 class_mask;
     U32 class_count;    /* Distinct shareable class entries */
@@ -980,33 +980,33 @@ struct RExC_state_t {
 /* Hooks for the tree compiler in the code it shares with the existing
  * compiler.
  *
- * NUREX_ACTIVE: is the tree compiler parsing this pattern?
- * NUREX_SELECTED: does this engine compile with the tree compiler?
- * NUREX_NOTE_SPELLING: mark source spans for the DEBUGGING displays.
+ * IIREX_ACTIVE: is the tree compiler parsing this pattern?
+ * IIREX_SELECTED: does this engine compile with the tree compiler?
+ * IIREX_NOTE_SPELLING: mark source spans for the DEBUGGING displays.
  * REQUIRE_UNI_RULES_OR_PROMOTE: as REQUIRE_UNI_RULES, but the tree
  *   compiler never restarts. It notes the switch and converts the nodes
  *   it has already parsed under /d when the parse is complete. */
-#define NUREX_ACTIVE(state)     cBOOL((state)->nurex)
-#define NUREX_SELECTED(engine)                                              \
-    cBOOL((engine)->flags & REGEXP_ENGINEf_NUREX)
+#define IIREX_ACTIVE(state)     cBOOL((state)->iirex)
+#define IIREX_SELECTED(engine)                                              \
+    cBOOL((engine)->flags & REGEXP_ENGINEf_IIREX)
 #define REQUIRE_UNI_RULES_OR_PROMOTE_IF(condition, flagp, restart_retval)   \
     STMT_START {                                                            \
-        if (! NUREX_ACTIVE(pRExC_state))                                    \
+        if (! IIREX_ACTIVE(pRExC_state))                                    \
             REQUIRE_UNI_RULES_IF(condition, flagp, restart_retval);         \
         else if (condition)                                                 \
-            nurex_note_unicode_promotion(pRExC_state);                      \
+            iirex_note_unicode_promotion(pRExC_state);                      \
     } STMT_END
 #define REQUIRE_UNI_RULES_OR_PROMOTE(flagp, retval) \
     REQUIRE_UNI_RULES_OR_PROMOTE_IF(SWITCHES_TO_UNI_RULES, flagp, retval)
 #ifdef DEBUGGING
-#  define NUREX_NOTE_SPELLING(state, start, end, kind)                      \
-    nurex_note_spelling(state, start, end, kind)
+#  define IIREX_NOTE_SPELLING(state, start, end, kind)                      \
+    iirex_note_spelling(state, start, end, kind)
 #else
-#  define NUREX_NOTE_SPELLING(state, start, end, kind)                      \
+#  define IIREX_NOTE_SPELLING(state, start, end, kind)                      \
     STMT_START { PERL_UNUSED_VAR(start); } STMT_END
 #endif
-#define NUREX_NOTE_IGNORED(state, start, end, extended)                     \
-    NUREX_NOTE_SPELLING(state, start, end,                                  \
+#define IIREX_NOTE_IGNORED(state, start, end, extended)                     \
+    IIREX_NOTE_SPELLING(state, start, end,                                  \
                         (extended) ? NU_X_SPACE : NU_INLINE_COMMENT)
 
 #define REQUIRE_BRANCHJ(flagp, restart_retval)                              \

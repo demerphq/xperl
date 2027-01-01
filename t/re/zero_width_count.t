@@ -260,11 +260,11 @@ sub results {
     return split /\n/, fresh_perl($program, { args => [ $file ] });
 }
 
-for my $nurex (0, 1) {
+for my $iirex (0, 1) {
     for my $fold_ii (0, 1) {
-        local $ENV{PERL_NUREX} = $nurex;
+        local $ENV{PERL_IIREX} = $iirex;
         local $ENV{PERL_FOLD_II} = $fold_ii;
-        my $with = "PERL_NUREX=$nurex PERL_FOLD_II=$fold_ii";
+        my $with = "PERL_IIREX=$iirex PERL_FOLD_II=$fold_ii";
 
         my @got = results(@changed);
         for my $case (@changed) {
@@ -299,8 +299,8 @@ for my $nurex (0, 1) {
 
 # A test must not become more expensive for having a count. The program has
 # no loop that goes round more than once.
-for my $nurex (0, 1) {
-    local $ENV{PERL_NUREX} = $nurex;
+for my $iirex (0, 1) {
+    local $ENV{PERL_IIREX} = $iirex;
     for my $case (
         # Anchors, boundaries and the empty group
         [ '^{3}a',                  0 ],
@@ -329,7 +329,7 @@ for my $nurex (0, 1) {
         my ($pattern, $loops) = @$case;
         my $dump = fresh_perl("no warnings 'regexp'; use re Debug => 'DUMP'; qr'$pattern';",
                               { stderr => 1 });
-        like($dump, qr/\bEND\b/, "/$pattern/ was dumped, PERL_NUREX=$nurex");
+        like($dump, qr/\bEND\b/, "/$pattern/ was dumped, PERL_IIREX=$iirex");
 
         my $loop = $dump =~ /CURLYX?\S*\{(?:\d+,(?:[2-9]|\d\d|INFTY))\}/;
         is(!!$loop, !!$loops, "... and has " . ($loops ? 'a' : 'no') . " loop");

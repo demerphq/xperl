@@ -302,13 +302,13 @@ for my $char ("٠", "٥", "٩") {
 
 {   # A sequence of characters as a member.  Each row has the set, a string,
     # and the text in it that the set should match, or undef.  A last field is
-    # what nurex matches instead.
+    # what iirex matches instead.
     use charnames ();
     no warnings qw(experimental::uniprop_wildcards locale);
 
     my $keycap = charnames::string_vianame("KEYCAP DIGIT ONE");
     my $sharp_s = "\N{LATIN SMALL LETTER SHARP S}";
-    my $is_nurex = defined(&re::_is_nurex) && re::_is_nurex(qr/x/);
+    my $is_iirex = defined(&re::_is_iirex) && re::_is_iirex(qr/x/);
 
     my @tests = (
         # By itself, and in a class.  A longer one goes first
@@ -343,7 +343,7 @@ for my $char ("٠", "٥", "٩") {
         [ '[^\P{name=KEYCAP DIGIT ONE}]',       "1$keycap",   $keycap, "1" ],
 
         # Negated sets combine as such, and two negations cancel out.  In
-        # Nurex each one gives a single character
+        # iiRex each one gives a single character
         [ '! ! \N{U+61.62}',                    "aab",    "ab", "a" ],
         [ '! ( ! \N{U+61.62} | [ab] )',         "aab",    "ab", undef ],
         [ '[c\N{U+61.62}] - ! \N{U+61.62}',     "cab",    "ab" ],
@@ -358,7 +358,7 @@ for my $char ("٠", "٥", "٩") {
 
     for my $test (@tests) {
         my ($set, $target, $want) = @$test;
-        $want = $test->[3] if $is_nurex && @$test > 3;
+        $want = $test->[3] if $is_iirex && @$test > 3;
         my $got = eval { $target =~ /(?[ $set ])/ ? $& : undef } // $@;
         is($got || undef, $want, "(?[ $set ]) against " . display($target));
     }
@@ -377,7 +377,7 @@ for my $char ("٠", "٥", "٩") {
         [ '^(?[ ! \N{U+61.62} & ! \N{U+62.61} ])', "ba",  undef ],
         [ '^(?[ ! \N{U+61.62} & ! \N{U+62.61} ])', "bb",  "b" ],
 
-        # Only a negated set looks at what follows.  In nurex it does so
+        # Only a negated set looks at what follows.  In iirex it does so
         # before the other operator is applied
         [ '^(?[ ! \N{U+61.62} & [abc] ])',         "ab",    "a", undef ],
 
@@ -405,7 +405,7 @@ for my $char ("٠", "٥", "٩") {
         [ '\N{U+61.62}(?[ [c\N{U+61.62}] ])b',      "abcb",  "abcb" ],
     ) {
         my ($pat, $target, $want) = @$test;
-        $want = $test->[3] if $is_nurex && @$test > 3;
+        $want = $test->[3] if $is_iirex && @$test > 3;
         my $got = eval { $target =~ /$pat/ ? $& : undef } // $@;
         is($got || undef, $want, "/$pat/ against " . display($target));
     }

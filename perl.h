@@ -3556,7 +3556,7 @@ typedef struct padname PADNAME;
 #include "handy.h"
 #if    defined(PERL_IN_REGCOMP_C) || defined(PERL_IN_REGEXEC_C)             \
     || defined(PERL_IN_UTF8_C) || defined(PERL_IN_REGCOMP_TRIE_C)           \
-    || defined(PERL_IN_REGCOMP_NUREX_REWRITE_C)
+    || defined(PERL_IN_REGCOMP_IIREX_REWRITE_C)
 #  include "charclass_invlists.inc"
 #endif
 
@@ -4929,9 +4929,9 @@ struct reg_reset_arm;
 typedef struct resolved_regclass resolved_regclass;
 typedef struct reg_byte_set reg_byte_set;
 #  if defined(PERL_IN_REGCOMP_C) || \
-    defined(PERL_IN_REGCOMP_NUREX_REWRITE_C) || \
-    defined(PERL_IN_REGCOMP_NUREX_ANALYZE_C)
-#    include "regcomp_nurex.h"
+    defined(PERL_IN_REGCOMP_IIREX_REWRITE_C) || \
+    defined(PERL_IN_REGCOMP_IIREX_ANALYZE_C)
+#    include "regcomp_iirex.h"
 #  endif
 struct reg_trie_data_;
 typedef struct scan_data_t scan_data_t;

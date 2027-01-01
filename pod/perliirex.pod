@@ -1,0 +1,232 @@
+=head1 NAME
+
+perliirex - Exploring regular expressions with iiRex
+
+=head1 DESCRIPTION
+
+What does Perl do with a regular expression before it tries to match
+anything? You can ask iiRex, Perl's opt-in regular expression
+compiler, to show you.
+
+    use re 'iirex';
+    use re Debug => qw(DEPARSE);
+
+    my $rx = qr/(?:!{2}){3}/;
+
+The first line selects iiRex. The second asks it to show the
+rewritten pattern on standard error. The usual compiler does not
+produce this display.
+
+    Deparsed:   !{6}
+
+The inner C<!{2}> matches a pair of exclamation marks. The outer
+C<{3}> asks for three pairs. Perl can simply ask for six in a row.
+
+A I<compiler> translates a pattern into instructions. The I<matcher>
+runs those instructions against a string. Both Perl's usual compiler
+and iiRex use the same matcher. iiRex lets you see an intermediate
+step, the pattern after the compiler has simplified it.
+
+This guide assumes you have written a few patterns in Perl. For an
+introduction to matching, see L<perlretut>.
+
+=head1 NEW REGEX FEATURES
+
+Use L<C<use re 'iirex'>|re/'iirex' mode> for one lexical scope, or
+L<PERL_IIREX|perlrun/PERL_IIREX> to select iiRex at startup.
+
+=over 4
+
+=item *
+
+Both compilers support L<simple and full case folding|perlre/Modifiers>.
+C</ii> requests full folding.  L<PERL_FOLD_II|perlrun/PERL_FOLD_II>
+selects simple C</i> at startup.  A L<fold break|perlre/C<(*fold_break)>>
+keeps a single subject character from matching letters on both sides.
+
+=item *
+
+With iiRex, L<C<(*fold_classes:...)>|perlre/(*fold_classes:pattern)>
+lets a class or dot match part of a fold under C</ii>.  In
+L<extended bracketed character classes|perlrecharclass/Extended Bracketed Character Classes>,
+iiRex also accepts C<~> for the full complement, including sequences.
+
+=item *
+
+iiRex accepts C<{n,inf}> and C<{,inf}> for an unbounded upper
+limit.  The usual compiler reads those spellings as literal text.  A
+stringified C<qr//> pattern can therefore change meaning when it is
+compiled by the other compiler.  See L<perlre/Quantifiers>.
+
+=item *
+
+L<C<(*EMPTY)>|perlre/C<(*EMPTY)>> and
+L<C<\N{PERL_EMPTY_STRING}>|perlrebackslash/Named or numbered characters and character sequences>
+match the empty string.  Use L<C<re::qrstr//>|perlop/Regexp Quote-Like Operators>
+to quote a pattern as a string for later compilation.
+
+=item *
+
+L<Capture modes|perlre/Captures in repeated groups> choose what a
+capture holds when a later iteration skips it.  A
+L<relative condition|perlre/Relative capture numbers> tests a capture by its
+position in the pattern.  L<C<(**{ ... })>|perlre/C<(**{ I<code> })>>
+allows optimisations when Perl code supplies part of a pattern during
+the match.
+
+=item *
+
+L<C<use re 'lint'>|re/'lint' mode> rejects likely mistakes at compile
+time.  In the Perl debugger, L<C<rx>|perldebug/rx> shows a match
+suspended in a regex code block.  To record and step through a
+compilation and match, use L<redebugger>.  C<redebugger --help>
+(or C<redebugger -h>) lists its command-line and replay commands.
+
+=back
+
+=head1 TRY IT IN ONE BLOCK
+
+    {
+        use re 'iirex';
+        my $rx = qr/\A(?:!{2}){3}\z/;
+        for my $n (5 .. 7) {
+            my $s = "!" x $n;
+            print "$n ", ($s =~ $rx ? "yes\n" : "no\n");
+        }
+    }
+
+Only six succeeds. The anchors C<\A> and C<\z> require the match to
+cover the whole string. Try removing C<\z>. Now seven succeeds too,
+because the first six characters suffice.
+
+C<use re 'iirex'> chooses the compiler for patterns in its scope.
+C<no re 'iirex'> chooses the usual compiler. iiRex is off by
+default. To select it throughout a program, set
+L<PERL_IIREX|perlrun/PERL_IIREX>
+before starting Perl.
+
+    PERL_IIREX=1 perl myprogram.pl
+
+=head1 GET THE REWRITTEN TEXT
+
+To use the result in your own program, ask for a string.
+
+    use re qw(optimize qrstr);
+
+    my $pairs = qrstr/(?:!{2}){3}/;
+    my $text  = optimize($pairs);
+    print "$text\n";                 # (?^:!{6})
+
+    my $rx = qr/\A$text\z/;
+
+C<qrstr//> quotes the pattern much like C<qr//> but returns text.
+The C<(?^:...)> wrapper gives the fragment its own modifier settings
+when you put it into another pattern. C<optimize> asks iiRex to
+rewrite that text, whichever compiler you selected for C<qr//>.
+Only the last line compiles the result for matching.
+
+Use this to explore a rewrite. Try changing the outer C<{3}> to C<*>.
+Should C<(?:!{2})*> become C<!*>? Count the characters each pattern
+could match. The first takes zero, two, four, or any even number. The
+second could take three. Removing that loop would change the answer.
+
+The exact spelling can change. Comments can disappear, and both
+C<qrstr//> and C<optimize> reject embedded Perl code blocks. See
+L<re/re::optimize($pattern)> for the interface.
+
+=head1 READ A COMPILATION TRACE
+
+=head2 Which parts of the pattern go together?
+
+    use re 'iirex';
+    use re Debug => qw(PRETTY);
+
+    my $rx = qr/\A(?|cat(?<w>s)|dog(?<w>y))\k<w>(?:!{2}){3}\z/;
+    print "$1 $+{w}\n" if "dogyy!!!!!!" =~ $rx;
+
+C<PRETTY> lays out the alternatives on separate lines. Here is the
+pattern from the trace.
+
+    (?x:
+        \A
+        (?|
+            cat (?<w> s )
+          | dog (?<w> y )
+        )
+        \k<w> !{6} \z
+    )
+
+The outer C<(?x:...)> lets Perl ignore the spaces and line breaks
+used for layout. Read down the second alternative. After C<dog>,
+C<< (?<w> y ) >> saves a C<y> under the name C<w>. The C<\k<w>>
+after the alternatives asks for another copy of that C<y>. Then come
+the six exclamation marks.
+
+Why does the program print C<y y>? The C<(?|...)> group restarts
+capture numbering in each alternative. Whichever one matches, its
+first capture is C<$1>. Here both alternatives also give that capture
+the name C<w>, so C<$+{w}> holds the same character.
+
+=head2 Can Perl rule out a string quickly?
+
+Change the debug line in that example and run it again.
+
+    use re Debug => qw(OPTIMISE);
+
+The compiler makes a I<search plan> to find places where a match
+could start and to rule out impossible matches cheaply. Look for
+these lines in the plan.
+
+    #3     2 arms -> jump trie EXACT
+           "cat" -> continue at #6
+           "dog" -> continue at #11
+    anchored at start of string
+    start class #3
+    floating #15 "!!!!!!" offset=4..inf assembled from required words tail
+
+The numbers identify pieces of the rewritten pattern. C<#3> is the
+choice between the two alternatives, or I<arms>. A I<trie> is a tree
+of letters that lets Perl look for several words at once. The
+C<start class> line says Perl can use this trie to check how the
+match begins. After reading a word it can jump straight to the
+corresponding capture, C<#6> for C<cat> or C<#11> for C<dog>.
+
+At C<#15> the compiler has put six copies of C<!> together to make
+one required string. The C<tail> flag and C<\z> mean the last six
+characters of the subject must be those six exclamation marks.
+Try C<dogyy!!!!!> with only five. Perl can reject it before trying
+either capture.
+
+C<floating> means the plan allows the required string to occur at
+more than one position. C<4..inf> allows any offset from four onwards,
+counting the first character as offset zero. Why four? The compiler
+counts the three letters of C<dog> and the captured C<y>. Here it
+doesn't work out that C<\k<w>> always adds one more character. You
+can see that the exclamation marks must start at offset five.
+
+A check can let an impossible match through to the matcher. It must
+never turn away a possible one.
+
+Now try C<dogys!!!!!!>. The tail is right. The C<\A> anchor leaves
+only one place to start. The trie finds C<dog> and Perl jumps to
+the second capture. The capture succeeds, but the next character
+is C<s> where the reference needs C<y>. The match fails.
+
+=head2 What else can I see?
+
+Use C<DEPARSE> for compact text or C<PRETTY> for layout. Both show
+the rewrite. For a slow search, try C<OPTIMISE> to see what Perl
+can rule out before it tries a match. C<DUMP> shows the instructions
+that go to the matcher. You can combine these options in a single
+C<use re Debug> line.
+
+The two compilers should agree on what matches and what gets
+captured. If you find a difference, please include a short example
+with the pattern, its modifiers and the string in your bug report.
+See L<perlbug>.
+
+For a closer look at how Perl compiles this same example, see
+L<perliirexguts/FOLLOW ONE COMPILATION>. For the full set of trace
+options see L<re/'Debug' mode>.
+
+=cut

@@ -1102,7 +1102,7 @@ S_lint_is_set_escape(const RExC_state_t *pRExC_state,
     if (p[1] == 'N') {      /* \N{3} has a quantifier, and \N{U+41} is a letter */
         return p[2] != '{'
             || S_regcurly_extended(p + 2, end, NULL,
-                                   NUREX_ACTIVE(pRExC_state), cBOOL(UTF));
+                                   IIREX_ACTIVE(pRExC_state), cBOOL(UTF));
     }
     return cBOOL(memCHRs("dDhHsSvVwWRX", p[1]));
 }

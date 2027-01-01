@@ -5751,7 +5751,7 @@ S_ascii_step(const regnode * const node, const U8 c)
 /* Match one arm of a loop body at *posp, from 'node' to the SUCCEED or
  * WHILEM that ends it, and leave *posp after what it took. The arm is
  * made of steps that match in one way, so nothing is saved to return
- * to. S_nurex_simple_steps() in the compiler accepts exactly the
+ * to. S_iirex_simple_steps() in the compiler accepts exactly the
  * programs this runs. */
 static bool
 S_simple_steps(pTHX_ regexp * const prog, regmatch_info * const reginfo,
@@ -8204,7 +8204,7 @@ static AV *
 S_debug_exec_trie_words(const regexp *rex, const regexp_internal *rexi, U32 slot)
 {
 #ifdef DEBUGGING_RE_ONLY
-    if (rex->engine == &PL_core_reg_engine || rex->engine == &PL_nurex_reg_engine)
+    if (rex->engine == &PL_core_reg_engine || rex->engine == &PL_iirex_reg_engine)
         return NULL;
 #else
     PERL_UNUSED_ARG(rex);
@@ -14141,7 +14141,7 @@ S_regmatch_body(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog,
             /* A failed search reports the last name that it got to. That is
              * so even if the ACCEPT cannot end anything here, or if a later
              * failure comes after the construct that it ends has been left. */
-            if (VERB_HAS_ARG(scan) && (rex->engine->flags & REGEXP_ENGINEf_NUREX))
+            if (VERB_HAS_ARG(scan) && (rex->engine->flags & REGEXP_ENGINEf_IIREX))
                 sv_commit = MUTABLE_SV(rexi->data->data[VERB_ARG_DATA_SLOT(scan)]);
 
             /* This ends the match, or the lookaround, atomic group or
@@ -14898,7 +14898,7 @@ NULL
                 /* A failed search reports the last name that it got to. The
                  * old compiler waits until this is backed into, and by then
                  * there can be a later name, or this state can be gone. */
-                if (rex->engine->flags & REGEXP_ENGINEf_NUREX)
+                if (rex->engine->flags & REGEXP_ENGINEf_IIREX)
                     sv_commit = st->u.mark.mark_name;
             }
             PUSH_STATE_GOTO(CUTGROUP_next, next, locinput, loceol,
@@ -14912,7 +14912,7 @@ NULL
             cutgroup_site = st->u.mark.cutgroup;
             no_final = 1;
             sv_yes_mark = st->u.mark.prev_yes_mark;
-            if (st->u.mark.mark_name && !(rex->engine->flags & REGEXP_ENGINEf_NUREX))
+            if (st->u.mark.mark_name && !(rex->engine->flags & REGEXP_ENGINEf_IIREX))
                 sv_commit = st->u.mark.mark_name;
             sayNO;
             NOT_REACHED; /* NOTREACHED */
@@ -15531,7 +15531,7 @@ NULL
                 /* A test that is not needed can die if it has a property that
                  * is not defined. The old compiler's programs still do it. */
                 if (ST.count == ST.max && ST.max != REG_INFTY
-                    && (rex->engine->flags & REGEXP_ENGINEf_NUREX))
+                    && (rex->engine->flags & REGEXP_ENGINEf_IIREX))
                     sayNO;
 
                 /* failed -- move forward one */
@@ -16292,9 +16292,9 @@ NULL
                     reginfo->cutpoint = HOPBACKc(ST.mark_loc, 1);
                 /* but we set sv_commit to latest mark_name if there
                    is one so they can test to see how things lead to this
-                   cut. For nurex it has the last name that was passed
+                   cut. For iirex it has the last name that was passed
                    already, which can be that of another verb. */
-                if (mark_state && !(rex->engine->flags & REGEXP_ENGINEf_NUREX))
+                if (mark_state && !(rex->engine->flags & REGEXP_ENGINEf_IIREX))
                     sv_commit = mark_state->u.mark.mark_name;
             }
             no_final = 1;
@@ -17545,7 +17545,7 @@ S_reginclass(pTHX_ regexp * const prog, const regnode * const n, const U8* const
              * */
             int known;
             if (UNLIKELY(flags & ANYOF_HAS_EXTRA_RUNTIME_MATCHES)
-                && (prog->engine->flags & REGEXP_ENGINEf_NUREX)
+                && (prog->engine->flags & REGEXP_ENGINEf_IIREX)
                 && (known = known_member_matches(prog, n, c)))
             {
                 match = known > 0;

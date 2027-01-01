@@ -528,7 +528,7 @@ C<\p{name=TAMIL SYLLABLE KAU}>.  Its complement,
 C<\P{name=TAMIL SYLLABLE KAU}>, matches a single character at a position
 where the sequence does not match.  C<[^\P{name=TAMIL SYLLABLE KAU}]>
 matches the sequence, since the two negations cancel out.  Under
-L<nurex|re/'nurex' mode> it matches a single character, like any other
+L<iiRex|re/'iirex' mode> it matches a single character, like any other
 inverted class.  That is the first one of the sequence.
 
 A sequence can also be used within an extended
@@ -1099,7 +1099,7 @@ There are two unary operators:
 
  !    complement (any single character that the operand does not match)
  ~    full complement (everything that is not in the operand, sequences
-      of characters included).  Only nurex has this one.
+      of characters included).  Only iiRex has this one.
 
 All the binary operators left associate; C<&> is higher precedence
 than the others, which all have equal precedence.  The unary operators
@@ -1180,18 +1180,18 @@ S<C<! ( ! \N{U+61.62} )>> is the sequence again, and
 If no sequence is left in an operand that is not negated, it is a plain set of
 characters, and so is its complement.
 
-Under L<nurex|re/'nurex' mode>, C<!> always gives a single character, at a
+Under L<iiRex|re/'iirex' mode>, C<!> always gives a single character, at a
 position where its operand does not match.  The other operators work on what
 their operands match there.  So S<C<! ( ! \N{U+61.62} )>> is the first
 character of the sequence, and S<C<A & ! B>> can match less than
 S<C<A - B>>:
 
- use re 'nurex';
+ use re 'iirex';
  "ab" =~ /^(?[ ! ( ! \N{U+61.62} ) ])/;     # Matches "a"
  "ab" =~ /^(?[ [a] - \N{U+61.62} ])/;       # Matches "a"
  "ab" =~ /^(?[ [a] & ! \N{U+61.62} ])/;     # No match
 
-Under C<E<sol>ii> the operators of nurex compare the texts that match.  A
+Under C<E<sol>ii> the operators of iiRex compare the texts that match.  A
 sequence matches a single character with the same full fold, so
 C<\N{U+73.73}> and C<[\xDF]> have the characters U+00DF and U+1E9E in common:
 
@@ -1199,11 +1199,11 @@ C<\N{U+73.73}> and C<[\xDF]> have the characters U+00DF and U+1E9E in common:
  "\xDF" =~ /^(?[ \N{U+73.73} - [\xDF] ])/iiu; # No match
  "ss"   =~ /^(?[ \N{U+73.73} - [\xDF] ])/iiu; # Matches "ss"
 
-Under L<nurex|re/'nurex' mode>, C<~ A> is the set of everything that is not
+Under L<iiRex|re/'iirex' mode>, C<~ A> is the set of everything that is not
 in C<A>, longer sequences of characters as well as single characters.  So
 S<C<A & ~ B>> is S<C<A - B>>, and S<C<~ ~ A>> is C<A>:
 
- use re 'nurex';
+ use re 'iirex';
  /(?[ [a-c] & ~ [b] ])/                     # "a" or "c"
  /(?[ ~ ( ~ [a] & ~ [b] ) ])/               # "a" or "b"
 

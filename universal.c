@@ -910,14 +910,14 @@ XS(XS_PerlIO_get_layers)
 }
 
 /* Inspect a compiled pattern even before the new parser can load re.pm. */
-XS_INTERNAL(XS_re_is_nurex)
+XS_INTERNAL(XS_re_is_iirex)
 {
     dXSARGS;
     if (items != 1)
         croak_xs_usage(cv, "sv");
 
     REGEXP * const rx = SvRX(ST(0));
-    if (rx && (RX_ENGINE(rx)->flags & REGEXP_ENGINEf_NUREX))
+    if (rx && (RX_ENGINE(rx)->flags & REGEXP_ENGINEf_IIREX))
         XSRETURN_YES;
     XSRETURN_NO;
 }
@@ -1364,7 +1364,7 @@ static const struct xsub_details these_details[] = {
     {"constant::_make_const", XS_constant__make_const, "\\[$@]", 0 },
     {"PerlIO::get_layers", XS_PerlIO_get_layers, "*;@", 0 },
     {"re::_db_block_view", XS_re_db_block_view, "$", 0 },
-    {"re::_is_nurex", XS_re_is_nurex, "$", 0 },
+    {"re::_is_iirex", XS_re_is_iirex, "$", 0 },
     {"re::is_regexp", XS_re_is_regexp, "$", 0 },
     {"re::regname", XS_re_regname, ";$$", 0 },
     {"re::regnames", XS_re_regnames, ";$", 0 },

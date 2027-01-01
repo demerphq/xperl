@@ -301,7 +301,7 @@ SKIP: {
 }
 
 SKIP: {
-    skip 'Perl has no nurex AST recorder', 87 unless re->can('_source_map');
+    skip 'Perl has no iirex AST recorder', 87 unless re->can('_source_map');
     my $pattern = '^(a(?:b)c)(?:x{2}){3}$';
     my $subject = 'abcxxxxxx';
     ($output, $errors, $status) = cli("nk\nast\nnk\nast\nnk\nast\nnk\nast\nnk\nsi\ng \$\nq\n",
@@ -745,7 +745,7 @@ SKIP: {
 
 SKIP: {
     skip 'Perl has no search source metadata', 16 unless re->can('_source_map');
-    ($output, $errors, $status) = cli("ns\nopt\nsrc\nq\n", '--nurex', '--structured',
+    ($output, $errors, $status) = cli("ns\nopt\nsrc\nq\n", '--iirex', '--structured',
         '(needle)z', 'abcneedlezy');
     is $status, 0, 'search provenance is available over a pipe';
     is $errors, '', 'search provenance has clean stderr';
@@ -961,9 +961,9 @@ SKIP: {
 }
 
 SKIP: {
-    skip 'Perl has no nurex engine', 8 unless re->can('_select');
+    skip 'Perl has no iirex engine', 8 unless re->can('_select');
     my $recording = re::Debugger::Trace::record('(foo\b\d+|bar\w+|bop\s+)', 'bar1', 1);
-    is $recording->{program}{compiler}, 'nurex', 'nurex compiler selected';
+    is $recording->{program}{compiler}, 'iirex', 'iirex compiler selected';
     my ($word) = grep { $_->{kind} eq 'trie_word' } @{$recording->{events}};
     is $word->{word}, 2, 'selected TRIE word keeps its number';
     like $recording->{program}{nodes}{$word->{node}}{description}, qr/^TRIE/,
@@ -985,9 +985,9 @@ SKIP: {
 }
 
 SKIP: {
-    skip 'Perl has no nurex capture history', 2
+    skip 'Perl has no iirex capture history', 2
         unless re->can('_select') && re->can('_record_exec');
-    ($output, $errors, $status) = cli("nc\nnc\ncap\nq\n", '--nurex', '--structured',
+    ($output, $errors, $status) = cli("nc\nnc\ncap\nq\n", '--iirex', '--structured',
                                      '\A(*clear_capture_mode:(a)?b)+\z', 'abb');
     is $errors, '', 'clear capture mode emits no replay diagnostics';
     like $output, qr/^  captures changed  \$1 unset\nClosed captures at step \d+\n  No closed captures$/m,
@@ -1012,17 +1012,17 @@ SKIP: {
     is_deeply $viewer->source_ranges($words[0]), [[3, 3]], 'empty candidate has its source boundary';
     is_deeply $viewer->source_ranges($words[1]), [[5, 6]], 'retry maps to its own suffix';
 
-    ($output, $errors, $status) = cli("nw\nsrc\nsi\nsrc\nq\n", '--nurex', '--structured',
+    ($output, $errors, $status) = cli("nw\nsrc\nsi\nsrc\nq\n", '--iirex', '--structured',
                                      '(foo\b\d+|bar\w+|bop\s+)', 'bar1');
     is $errors, '', 'jump-trie source view has clean stderr';
     like $output, qr/^  bytes \[10,13\)$/m, 'jump-trie word maps to bar';
     like $output, qr/^  bytes \[13,16\)$/m, 'jump-trie continuation maps to its own expression';
 
-    ($output, $errors, $status) = cli("nw\nsrc\nq\n", '--nurex', '^(foo|bar|\d+|baz|quux)$', 'quux');
+    ($output, $errors, $status) = cli("nw\nsrc\nq\n", '--iirex', '^(foo|bar|\d+|baz|quux)$', 'quux');
     like $output, qr/^  bytes \[18,22\)$/m, 'partial trie keeps its individual word range in text mode';
     is $errors, '', 'partial-trie source view has clean stderr';
 
-    ($output, $errors, $status) = cli("si\nsi\nsi\nsrc\nq\n", '--nurex', '--structured', '--utf8',
+    ($output, $errors, $status) = cli("si\nsi\nsi\nsrc\nq\n", '--iirex', '--structured', '--utf8',
                                      "^(\xC3\xA9|\xC3\xA9b)\$", "\xC3\xA9b");
     like $output, qr/^  bytes \[2,4\), \[5,7\)$/m, 'UTF-8 prefix retains both source byte ranges';
     like $output, qr/^    \^{6} \^{6} +$/m, 'the display underlines whole escaped characters';
@@ -1051,7 +1051,7 @@ SKIP: {
 
 SKIP: {
     skip 'Perl has no debugger rewrite metadata', 25 unless re->can('_pretty_info');
-    ($output, $errors, $status) = cli("si\nsi\nopt\nq\n", '--nurex', '--structured',
+    ($output, $errors, $status) = cli("si\nsi\nopt\nq\n", '--iirex', '--structured',
                                      '^(?:a{2}){3}$', 'aaaaaa');
     is $status, 0, 'rewrite view works over a pipe';
     is $errors, '', 'rewrite view has clean stderr';
@@ -1060,7 +1060,7 @@ SKIP: {
     like $output, qr/^  \^a\{6\}\$\n   \^{4} *$/m, 'the rewritten pattern marks the folded repeat';
     like $output, qr/^  pattern bytes \[4,8\), \[9,12\)$/m, 'the repeat keeps the two original bounds';
 
-    ($output, $errors, $status) = cli("si\nsi\nopt\nq\n", '--nurex', '--structured', '^(?:a|b)$', 'b');
+    ($output, $errors, $status) = cli("si\nsi\nopt\nq\n", '--iirex', '--structured', '^(?:a|b)$', 'b');
     like $output, qr/^  rewrite  Merged single-character alternatives into a class$/m,
         'class merge explains the character class';
     like $output, qr/^  pattern bytes \[4,5\), \[6,7\)$/m,
@@ -1276,9 +1276,9 @@ EXPECT
 # of the character there.
 
 SKIP: {
-    local @ENV{qw(PERL_FOLD_II PERL_NUREX)} = (1, 1);
+    local @ENV{qw(PERL_FOLD_II PERL_IIREX)} = (1, 1);
     my $sharp_s = "\xC3\x9F";
-    ($output, $errors, $status) = cli("si\n" x 8 . "g \$\nq\n", '--utf8', '--nurex', '--structured',
+    ($output, $errors, $status) = cli("si\n" x 8 . "g \$\nq\n", '--utf8', '--iirex', '--structured',
         '(?ii)^s+t?s*$', $sharp_s);
     skip 'Perl has no pending-fold matcher', 9
         unless $status == 0 && $output =~ /^  Matched$/m && $output =~ /^program\n(?:.*\n)*?.*EXACTFU <s>/m;
@@ -1294,7 +1294,7 @@ SKIP: {
         'the offset is gone once the fold is complete';
 
     # A trie word can end inside a fold, and the next one can start there.
-    ($output, $errors, $status) = cli("g 2\n" . "s\n" x 4 . "q\n", '--utf8', '--nurex',
+    ($output, $errors, $status) = cli("g 2\n" . "s\n" x 4 . "q\n", '--utf8', '--iirex',
         '--structured', '(?ii)^(?:s|x)(?:st|sb)$', $sharp_s . 'b');
     like $output, qr/^step \d+\/\d+  trie_word  subject byte 0 \+ 1 in fold  .*\n.*\n.*\n.* word #1 <s>/m,
         'a trie word that stops inside a fold says so';
@@ -1302,7 +1302,7 @@ SKIP: {
         'the word that takes the rest of the fold ends on a character';
 
     # The tree says which nodes a fold can cross.
-    ($output, $errors, $status) = cli("s\n" x 40 . "q\n", '--utf8', '--nurex', '--structured',
+    ($output, $errors, $status) = cli("s\n" x 40 . "q\n", '--utf8', '--iirex', '--structured',
         '--ast', '(?ii)^x(?:s|a)s+t$', 'x');
     like $output, qr/^  Find where a fold can cross a node edge\n  #\d+ choice fold-crosses$/m,
         'a rewrite step marks the nodes a fold can cross';

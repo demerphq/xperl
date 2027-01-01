@@ -1,0 +1,2568 @@
+=head1 NAME
+
+perliirexguts - iiRex compiler internals
+
+=head1 DESCRIPTION
+
+iiRex is an opt-in compiler for Perl regular expressions.
+It parses the pattern into an abstract syntax tree (AST), binds capture
+references, rewrites the tree, and analyzes the resulting pattern. The
+emitter then lays out the regnodes that the existing matcher executes.
+
+Deferring layout lets the compiler reason about the pattern as a whole.
+For example, it can replace C<(?:a{3}){4}> with C<a{12}> while the group
+is still a subtree. There are no regnode jumps to repair. Binding keeps
+capture identity independent of where the rewrite leaves each node.
+The tree lives only while the pattern is being compiled.
+
+For a first look at the compiler's output, see L<perliirex>.
+To trace the same pattern from source bytes to regnodes, start with
+L</FOLLOW ONE COMPILATION>. To change a rewrite, see
+L</What changes in a splice> and L</Adding a rewrite>. For the split
+between the core and the C<re> extension, see L</BUILDING BOTH COPIES>.
+
+The structures and functions in this guide are private to the compiler.
+See L<perlre> for the language, L<perlreapi> for the engine interface,
+and L<perlreguts> for the existing compiler and matcher.
+
+=head1 THE TREE
+
+=head2 Why a tree
+
+An alternation has two levels of structure. Its arms are an ordered
+list, and each arm contains an ordered list of atoms. The AST represents
+that structure directly. A capture has the same structure as a group
+with no capture. It also names a buffer. A repeat is a pair of bounds
+and a mode attached to the whole atom or group it repeats.
+
+For C<(?:ab|c){2}d>, the repeat belongs to the inner choice. After the
+second iteration, both arms continue at C<d>.
+
+    choice                  implicit outer group
+    `-- sequence
+        |-- choice {2,2}    repeat this whole choice
+        |   |-- sequence
+        |   |   `-- literal "ab"
+        |   `-- sequence
+        |       `-- literal "c"
+        `-- literal "d"     continuation after either arm
+
+Grouping makes scope explicit. For example, when a pass drops a
+noncapturing wrapper, the atoms inside it still carry the modifier
+semantics assigned while parsing. Binding gives a similar property to
+capture references. A call identifies its capture before the compiler
+chooses where to put that capture's instructions.
+
+=head2 One tree and two ways to walk it
+
+Each node has one copy, in an arena slab. The arena grows by adding
+slabs, so a node stays at the same address for the duration of a
+compilation. The C<up>, C<first_child>, C<last_child>, C<prev>, and
+C<next> pointers describe the live tree. A splice can update those links
+without moving the surviving nodes or renumbering unrelated siblings.
+
+The compiler also keeps a preorder array called C<nodes>. Each entry is
+a pointer to the same arena node. The array puts a parent before its
+children and makes every subtree a contiguous interval. C<parent> caches
+the parent's index and C<after> is the exclusive end of the subtree.
+The parser builds the links and the array together as it opens and
+closes nodes. The root has index zero.
+
+Here are the links between the inner choice in C<(?:ab|c){2}d> and
+its two arms. The numbers are preorder indices. Each box represents
+one arena node. The two sequences also have children, omitted here.
+
+                      +---------------------+
+                      | 2   choice {2,2}    |
+                      +---------------------+
+                         |   ^         ^   |
+             first_child |   | up   up |   | last_child
+             +-----------+   |         |   +-----------+
+             |   +-----------+         +-----------+   |
+             v   |                                 |   v
+         +--------------+          next         +--------------+
+         | 3   sequence | --------------------> | 5   sequence |
+         |              | <-------------------- |              |
+         +--------------+          prev         +--------------+
+
+A leaf has two null child pointers. With one child, C<first_child>
+and C<last_child> point to the same node. At the ends of the sibling
+list, the first child's C<prev> and the last child's C<next> are null.
+
+While the index is current, these loops visit the same children in
+the same order. The first follows links. The second skips subtrees.
+
+    for (iirex_node *p = nodes[i]->first_child; p; p = p->next) {
+        /* Follow the live links. */
+    }
+
+    for (U32 j = i + 1; j < nodes[i]->after; j = nodes[j]->after) {
+        /* Skip each subtree in the index. */
+    }
+
+Set C<i> to 2 and follow the second loop through the array.
+
+    index    0       1      2       3      4     5      6    7
+    node     choice  seq    choice  seq    "ab"  seq    "c"  "d"
+    after    8       8      7       5      5     7      7    8
+
+At index 2 the first child is 3. Its C<after> is 5, so the second
+loop steps straight over C<"ab"> to the next arm. That arm ends at 7,
+the end of the choice. Visiting C<"d"> here would be a bug. It belongs
+to the outer sequence. The first loop stops at the same point because
+the sequence at 5 has no next sibling.
+
+A backward array scan visits children before parents. A repeat
+planner can build up a product through several nested groups in one
+such scan.
+Dense indices also let a pass allocate a small record per node without
+adding those fields to the syntax nodes. Links cost space in each node
+and the array costs one pointer per indexed node. Together they let
+the compiler choose between a local edit and a dense scan.
+
+=head2 What changes in a splice
+
+For C<(?:a{2}){3}>, the planner finds the literal at index 4. The
+rewrite promotes that node, sets its bounds to six and detaches the
+wrapper from the outer sequence. The columns below show the links and
+the preorder index on each side of that edit. C<p4> stands for
+parse origin 4.
+
+    Before splice and reindex          After splice and reindex
+
+    choice p0                          choice p0
+    `-- sequence p1                    `-- sequence p1
+        `-- choice p2 {3,3}                `-- literal p4 "a" {6,6}
+            `-- sequence p3
+                `-- literal p4 "a" {2,2}
+
+    index   0   1   2   3   4          index   0   1   2
+    node   p0  p1  p2  p3  p4          node   p0  p1  p4
+    after   5   5   5   5   5          after   3   3   3
+
+The interesting moment is just after C<S_iirex_replace> returns,
+before the compiler rebuilds the index. Follow the arrows down from
+the old array to the arena, then follow C<first_child> to the right.
+
+    nodes[0]   nodes[1]   nodes[2]   nodes[3]   nodes[4]
+       |          |          |          |          |
+       v          v          v          v          v
+     +----+     +----+     +----+     +----+     +----+
+     | p0 |---->| p1 |     | p2 |---->| p3 |     | p4 |
+     +----+     +----+     +----+     +----+     +----+
+                  |          detached pair         ^
+                  +--------------------------------+
+
+Starting at the root now visits p0, p1 and p4. The array still has
+five entries. In particular, C<< nodes[4]->up >> points to p1, while
+C<< nodes[4]->parent >> still says 3. Following that cached index
+would take you into the detached group. Both routes lead to allocated
+memory, so a stale index can give a plausible answer.
+
+C<S_iirex_detach> clears C<up>, C<prev> and C<next> on the root of
+the detached subtree. Its internal links survive. Here p3 still has
+an C<up> pointer to p2. To tell whether a node belongs to the live
+tree, follow C<up> to the top and compare the result with C<< tree->root >>.
+
+=head2 Which links can I follow?
+
+At a pass boundary, a debugging build can check C<index_current>.
+Parsing sets it when the root closes. Analysis and emission assert
+it on entry. Inside a rewrite, use the stage of the walk to decide
+which links to follow.
+
+    Stage                 Child and sibling links    Preorder index
+    --------------------  -------------------------  ---------------------
+    Parsing               Tree built so far          Open nodes lack after
+    Planning edits        Input tree                 Input tree
+    Applying edits        Live tree from the root    Input positions
+    Rebuilding the index  Live tree from the root    Partly overwritten
+    After reindexing      Final tree                 Final tree
+
+C<S_iirex_open> sets C<up> and C<parent> when it attaches a child.
+C<S_iirex_close> sets C<after> once all its descendants are known.
+The root has a null C<up> and a cached C<parent> of zero. An upward walk
+by index must stop at zero.
+
+During a batch, use the old slots and C<after> to advance through
+the input plan. Follow links to inspect the result of an edit.
+The array holds pointers, so it cannot recover an old field value.
+For instance, p4 in the drawing already has a repeat count of six.
+
+Once reindexing starts, even the input positions are going away.
+The walk writes C<parent> on entry to a node and C<after> on exit.
+Wait until it returns before walking the new array, and use only
+indices below the new C<count>. The literal is now at index 2.
+
+C<S_iirex_index_tree> also updates the capture table's node locations.
+Even one splice costs a walk of the surviving tree. Doing that once
+per batch keeps the input positions usable throughout the edits and
+avoids a full traversal for each change.
+A bounds-only edit can keep the index. Analysis and layout tables use
+the final indices and are allocated after the rewrites.
+
+There can be five rebuilds. C<S_iirex_drop_dead> comes first and removes
+arms, then C<S_iirex_join_folds> replaces whole sequences.
+C<S_iirex_drop_duplicates> and C<S_iirex_class_choices> can then remove arms
+before literal joining. The latter clears C<index_current> only when it starts
+the rebuild, so a true flag during that walk proves nothing about an
+arm just edited. Later C<S_iirex_rewrite_tree> clears the flag before
+the first splice and restores it after the batch.
+
+In a debugging build C<S_iirex_check_index> runs on entry to rewriting
+and at the end of the general splice batch. It follows each parent's
+child list and independently skips subtrees in the array.
+Both walks must agree on every child and end together. The check
+visits each edge once, even for deeply nested patterns.
+
+A capture must also point back to itself through its physical ID.
+If a rewrite moves physical capture 2 to slot 10, C<captures[2].node>
+must now be 10. Two nodes claiming the same ID cannot both pass that
+check. Counting the captures catches a missing one, even if its old
+slot still happens to point at allocated memory.
+
+=head2 Identities and lifetimes
+
+The literal above illustrates why the compiler keeps several numbers
+for one node. In a debugging build, C<origin> answers "which node
+did we parse?" (4).
+Its index answers "where is it now?" (2). Its C<start> and C<end>
+answer "which bytes should a diagnostic point to?" (3 through 6).
+Those bytes still spell C<a{2}> even though the literal now matches
+six characters. Two nodes can cover the same source bytes.
+
+C<S_iirex_alloc_node> takes the next slot in the current slab. Every
+slot has room for the links, source span, repetition bounds and other
+common fields, followed by one C<iirex_payload> union. C<kind> tells
+you which member you can use. The accessors in
+F<regcomp_iirex_inline.h> check the kind in debugging builds.
+
+For example, in C<(ab)\1> the capture has a physical ID, the literal
+has an offset into the byte pool and the backreference has a number
+that binding resolves to a physical target. Each uses the same part
+of its own slot.
+
+    Kind          Accessor                 Union member
+    NU_CAPTURE    IIREX_CAPTURE_ID(n)      u.capture
+    NU_LITERAL    IIREX_OFFSET(n)          u.text.offset
+    NU_BACKREF    IIREX_REF(n).target      u.ref.target
+
+Keep fields together if a pass can need both. Binding a named
+reference sets its target and keeps its name. Emission can still
+need the full list of physical captures with that name.
+
+A bracket class can change kind. The parser can treat a single
+character as a literal, then reconsider that choice if a later atom
+requires UTF-8. C<NU_SET>, C<NU_LITERAL> and C<NU_CODEPOINT> all use
+C<u.text>. The class index, flags and decoded code point survive the
+change. Normalization can then assign a literal pool offset without
+overwriting the class index.
+
+The arena owns detached as well as reachable nodes. The capture and
+class tables grow separately and the parser refers to their entries by
+index. Keep a node pointer across growth of the preorder array. A
+pointer to a slot in the array can become invalid when it moves. Each
+compilation has its own arena, including a compilation started during
+another one. The save stack releases compiler storage on normal return
+and exceptions. The emitter copies literal bytes into the program and
+retains the regexp data needed for matching.
+
+=head2 Captures and calls
+
+Every capturing pair of parentheses has its own physical ID. A branch
+reset gives corresponding groups in different arms the same logical
+number. Numbering after the reset starts beyond the highest logical
+number assigned by any arm. Names can refer to several physical IDs
+with or without a branch reset.
+
+C<S_iirex_index_captures> registers names in physical order and builds
+the maps between physical and logical numbering when they differ.
+C<S_iirex_bind_references> resolves operands using the numbering mode
+recorded at the reference site. A relative reference
+counts from its position in the pattern, so moving a node must never
+cause the compiler to count again. A named backreference can have a
+list of targets. A call needs a single entry point.
+
+Consider C<(?|(a)|(b))(?-1)>. Both captures have number 1. After
+the branch reset, the call enters the first definition, C<(a)>,
+even when the second arm matched. Inside an arm a backward call
+uses the definitions in scope there. The parser records the physical
+target before moving to the next arm. A forward call has to wait
+until binding. It takes the first later definition with the requested
+logical number, so in C<(?|(a)(?+1)(b)|(c)(?+1)(d))> the second
+call enters C<(d)>.
+
+Reindexing updates the capture table's location for the node itself.
+The emitter records the program entry for a callable capture and patches
+forward call offsets after all of the entries are available.
+
+One observable difference involves C<(*ACCEPT)>. When C<AB> matches
+C</(A(A|B(*ACCEPT)|C)+D)(E)/>, the inner group closes with C<B> and the
+outer one closes with C<AB>. iiRex leaves C<AB> in C<$^N>, the most
+recently closed capture. The existing compiler's C<CURLYM> optimization
+leaves C<B> there. Without the quantifier both compilers report C<AB>.
+See L<perlre/(*ACCEPT) (*ACCEPT:arg)>.
+
+=head2 Source spelling and literal bytes
+
+A byte pattern can require a Unicode program. The escape in C<a\x{100}>
+denotes a character above 255. The parser retains the source positions
+and records the need to upgrade. C<S_iirex_reuse_upgraded> can look for
+a cached UTF-8 regexp that the initial byte comparison missed. On a
+miss, the driver upgrades and normalizes the literals without parsing
+again. Character set semantics are a separate decision. A Unicode
+boundary can make earlier atoms use Unicode rules even when their
+encoding is already suitable. It does so from inside a group such as
+C<(?a:...)> too, and the group keeps its own rules.
+
+Under C<use bytes>, a standalone C<\x{100}> instead matches the octets
+of its UTF-8 encoding. The parser groups them into one atom so that
+C<\x{100}{2}> repeats both octets together. If a named sequence contains
+a wide character, the same rule applies to the whole sequence, including
+any Latin-1 characters. A bracketed class can match only one octet, so
+the parser rejects a wide escape there.
+
+For a literal, C<IIREX_OFFSET(node)> is the byte offset into its pool.
+C<IIREX_LITERAL(node).match_length> counts the bytes to emit.
+The pool may move during
+growth. Its initial storage belongs to the tree, and replacement buffers
+have their own C<SAVEFREEPV> entries. Keep offsets across allocation.
+
+Normalization lays out literal bytes in preorder so joining can extend
+a slice without copying its neighbours. A repeated backreference
+replaced by a known character can point back into its capture's slice.
+Its quantifier keeps it out of the join. After splicing, even adjacent
+leaves can point to disjoint slices. The emitter combines exact
+literals only across contiguous bytes in the pool.
+
+=head1 FOLLOW ONE COMPILATION
+
+Every build includes both compilers. From the top of a built source
+tree, run
+
+    PERL_IIREX=1 ./perl -Ilib -e '
+        use re Debug => qw(PARSE OPTIMISE OPTIMISEM DUMP);
+        my $rx = qr/\A(?|cat(?<w>s)|dog(?<w>y))\k<w>(?:!{2}){3}\z/;
+        print "$1 $+{w}\n" if "dogyy!!!!!!" =~ $rx;
+    '
+
+The program prints C<y y>. The trace on standard error lets you follow
+the capture, the repeat, and the branch that matched. The excerpts below
+omit unrelated lines and shorten the indentation.
+
+=head2 Parse and bind
+
+    iirex AST before literal joining
+    #3     [   2,  27)  branch reset
+    #6     [   8,  15)  capture physical=1 logical=1 name=w
+    #11    [  19,  26)  capture physical=2 logical=1 name=w
+    #14    [  27,  32)  backref name=w physical=1,2
+    #15    [  32,  43)  choice repeat={3,3}
+    #17    [  35,  39)  literal EXACT "!" repeat={2,2}
+
+The branch reset restarts logical numbering at the start of each arm.
+Read from left to right to find which buffer supplies C<$1>.
+
+    +---------+         +------------+
+    | cat arm |-------->| physical 1 |----+
+    +---------+         +------------+    |
+                                          |    +-----------+
+                                          +--->| logical 1 |
+                                          |    +-----------+
+    +---------+         +------------+    |
+    | dog arm |-------->| physical 2 |----+
+    +---------+         +------------+
+
+On C<dogyy!!!!!!> the first buffer is unset. The second holds C<y>.
+The name C<w> maps to the ordered list of physical buffers 1 and 2.
+The matcher tries that list in order for C<\k<w>> and finds the
+participating buffer at the second entry. The binder can also resolve
+forward references because it has seen all the definitions.
+
+The repeat bounds belong to the nodes they quantify. The group at
+parse node 15 has one sequence containing the repeated literal at
+parse node 17. Source spans are half-open byte ranges, including the
+spelling of a quantifier when the node has one.
+
+=head2 Rewrite and reindex
+
+      parse #15 [32,43) repeats parse #17 {6}
+    iirex quantifiers
+      Original:   \A(?|cat(?<w>s)|dog(?<w>y))\k<w>(?:!{2}){3}\z
+      Optimized:  \A(?|cat(?<w>s)|dog(?<w>y))\k<w>!{6}\z
+    iirex quantifier rewrite 19 -> 17 nodes
+      parse #17 -> node #15 [35,39) literal
+      parse #18 -> node #16 [43,45) anchor
+
+Three iterations of a deterministic two-character body have one
+possible partition. The rewrite promotes the literal out of its group
+and gives it a count of six. The group and its sequence leave the live
+tree. The literal keeps its address, parse origin, and source span. Its
+preorder index is now 15. The capture buffers keep their physical IDs.
+
+=head2 Analyze and emit
+
+  iirex plan width=10..inf characters
+    #3     2 arms -> jump trie EXACT
+           "cat" -> continue at #6
+           "dog" -> continue at #11
+    anchored at start of string
+    start class #3
+    floating #15 "!!!!!!" offset=4..inf assembled from required words tail
+
+Why does the plan say C<10..inf> when every match has exactly eleven
+characters? Each arm consumes four, C<\k<w>> repeats the one character
+captured by that arm, and the last repeat consumes six. The width
+pass gives this named reference the conservative range C<0..inf>.
+Either physical capture can supply the value. The planner can
+prove that every match needs I<at least> ten characters. Rejecting a
+nine-character subject is safe. A ten-character subject may still
+reach the matcher and fail.
+
+The same uncertainty affects the substring check. The compiler knows
+that six exclamation points must occur. It can start looking at offset
+four. In this pattern the run always starts at offset five, but the
+plan leaves that offset floating.
+
+Here the alternative plan can assign a different continuation to each
+word. The final dump uses regnode offsets. Compare node 11 in the plan
+with offset 16 in the program.
+
+    Final program:
+       1: SBOL /\A/ (2)
+       2: TRIE-EXACT (22)
+          <cat> (6)
+       6:   OPEN1 'w' (8)
+       8:     EXACT <s> (10)
+      10:   CLOSE1 'w' (22)
+          <dog> (16)
+      16:   OPEN1/2 'w' (18)
+      18:     EXACT <y> (20)
+      20:   CLOSE1/2 'w' (22)
+      22: TAIL (23)
+      23: REFN1,2 'w' <0> (26)
+      26: CURLY{6,6} (32)
+      30:   EXACT <!> (0)
+      32: EOS (33)
+      33: END (0)
+
+The trie consumes C<dog> and enters physical capture 2. That capture
+consumes the first C<y>, the backreference consumes the second, and
+C<CURLY> consumes the exclamation points. The matcher runs the emitted
+program with the capture maps and published search metadata. The syntax
+tree can already be gone.
+
+=head1 CHANGING THE TREE
+
+The entry point is C<Perl_iirex_rewrite>. Read the passes in call
+order. First remove redundant counts and substitute known characters
+where possible. A choice of single characters may then become a class.
+Join literal bytes before distributing a suffix into a choice of words.
+At this point the compiler can plan nested repeats, splice the tree,
+and inspect the new neighbours for further simplifications.
+
+=head2 Literal joining and repeat planning
+
+Literal joining extends a leading leaf's contiguous pool slice. For
+example, C<ab(?:cd)> can become one literal C<abcd>. A capturing wrapper
+would still need to delimit its buffer. Adjacent literal fragments with
+compatible folding modes can also form a multi-character fold that
+either fragment alone could miss. The join marks the consumed nodes for
+removal in the same splice batch. A product promotes one atom out of its
+wrapper. An adjacent sum keeps the first atom and detaches the
+following siblings.
+
+Under C</di> the compiler keeps a sharp s as one byte because the
+subject determines the folding rules. On a UTF-8 subject, C<s\xDF>
+and C<\xDFs> both fold to C<sss>. Splitting the pattern between its
+two letters would force the subject to split in the same place.
+C<S_iirex_sharp_s_pair> identifies this boundary when joining literals
+and when making room in a full literal node. The start-class planner
+also checks for it. Looking only for characters that fold to the
+initial C<s> would skip the sharp s at the start of C<\xDFs>.
+
+For C</abc\xDFxyz/di> the start scan can check the entire word in one
+C<EXACTF>. The word occupies seven bytes in the program but can match
+eight characters in a UTF-8 subject. Only use this wider probe when
+the word is the whole pattern and no substring check can shorten the
+search window. In patterns with alternatives, keep independent ASCII
+prefixes available to the trie builder.
+
+C<S_iirex_plan_repeat_rewrites> scans backwards. By the time it reaches
+an outer repeat, it can use a product already planned for the inner
+repeat. For C<(?:(?:a{2}){3}){4}> the outer plan can therefore refer
+directly to the literal with a count of 24.
+
+An empty noncapturing group after a single character test can leave
+the test as the only work in the loop. For example, C<(?:a(?:)*)*>
+becomes C<a*> when nothing can observe repeated attempts at the same
+position. An empty capture still sets a buffer, and a lookahead can
+fail even though it consumes no characters. Both stay in the loop.
+
+Apply products before looking for sums. For example, two adjacent
+copies of C<(?:a{2,3}){4}> expose two C<a{8,12}> leaves. The original
+index still lists both leaves in order, but their original parents
+differ. C<S_iirex_sum_repeats> follows the live sibling links to find
+the run and combines it into C<a{16,24}> when retries may be merged.
+The printer can still use the original index to recover source spans.
+Rebuild the index once after all the splices.
+
+To isolate these steps, build with C<-DIIREX_OPTIMIZE_ATOM_REPEATS=0>
+to keep the wrapper in C<(?:a)+>, or C<-DIIREX_OPTIMIZE_FIXED_REPEATS=0>
+to skip the nested product rules. Setting both to zero skips the whole
+repeat planner, including the captured run case. To keep the loop
+around C<(a+)+> alone, use C<-DIIREX_OPTIMIZE_CAPTURED_RUN=0>.
+
+=head2 Adding a rewrite
+
+Check the entry conditions first. The parser records features that let
+the driver skip unnecessary passes. A pattern with just one quantifier,
+for instance, cannot have two adjacent repeats. If a new rewrite can
+create a candidate for another pass, check that the second pass will
+still run.
+
+Plan disjoint edits or resolve overlaps before splicing.
+C<S_iirex_detach> removes a subtree. C<S_iirex_replace> splices in a
+descendant or a new subtree assembled with C<S_iirex_append_child>. Keep
+source positions for diagnostics and preserve physical capture IDs.
+After structural changes, call C<S_iirex_index_tree> to publish the next
+index. Discard pass-local tables keyed by the previous index.
+
+For a repeat rewrite, ask three questions. An endpoint here is the
+position where the rest of the pattern gets to try matching.
+
+=over 4
+
+=item 1.
+
+Can the new repeat stop at exactly the same positions? For example,
+C<(?:a{2})*> can stop only after an even number of characters.
+C<a*> would introduce odd lengths.
+
+=item 2.
+
+Which position does the matcher try first? Test with a continuation
+that can succeed at two positions. A change in the order can change
+the winning match, as the next section shows.
+
+=item 3.
+
+Can anything observe a second visit to the same position? A code
+block can count the visits even if the whole match eventually fails.
+
+=back
+
+Test both a pattern that qualifies and one that the guard rejects.
+Use C<OPTIMISEM> to check which path the compiler took. Compare match
+spans and captures as well as success or failure.
+
+=head2 Nested repeat products
+
+In C<(?:A{m,n}){p,q}>, C<A> must be a deterministic one-character test,
+such as an exact character, dot, or a suitable static class. Every
+partition of a run of matching characters applies the same test to each
+character. Both repeats must be greedy, and the inner minimum must be
+positive so that each iteration makes progress.
+
+For exactly C<k> iterations with finite inner bounds, every length
+from C<k*m> to C<k*n> is possible. Give each iteration C<m> characters
+and distribute the extras, up to C<n-m> per iteration. For a variable
+outer count, those intervals overlap or touch when C<k*(n-m)> is at
+least C<m-1>. The smallest C<k> is enough to check. For positive C<p>
+the planner compares C<n-m> with the ceiling of C<(m-1)/p> to avoid
+multiplication overflow.
+
+Contiguous lengths alone leave the retry order open. On C<aaaaaXY>,
+C<\A(?:a{2,3}){1,2}(?:aaX|aXY)> matches C<aaaaaX>. The nested loop can
+try three characters before four. A flat C<a{2,6}> tries four first,
+and the second alternative consumes the whole string. A fixed-length
+suffix ending in an unquantified C<\z> in the same sequence lets only
+one endpoint succeed from a given start. For example,
+C<(?:a{2,3}){10,16}[bc]\z> becomes C<a{20,48}[bc]\z>.
+
+A fixed outer count preserves first visits in descending order. Fix the
+length of the first iteration and apply the same reasoning to the
+remaining count. Giving back one character lowers the shortest endpoint
+by one. The longest endpoint cannot increase. The intervals therefore
+add new endpoints only at the short end. For an inner minimum of one,
+the same induction works with a variable outer count. When the outer
+minimum is C<p>, the remaining minimum after the first iteration is
+C<max(p-1,0)>. Giving back one character lowers the shortest endpoint by
+one, and zero iterations, when allowed, add endpoint zero last. This
+covers C<(?:a+)+> and C<(?:a+)*> without an end anchor.
+
+With an open inner bound and positive C<p>, the first C<p> iterations
+alone can reach every endpoint from C<p*m> upwards. On a run of length
+C<R>, the longest feasible first iteration leaves exactly C<(p-1)*m>
+characters for the remaining required iterations. Giving back one
+character then lowers the shortest feasible endpoint by one. Any
+extra iterations can only revisit longer endpoints first. If C<p> is
+zero and C<m> exceeds one, the positive endpoints still come first,
+followed by zero. The gap below C<m> remains. The planner therefore
+reduces C<(?:a{2,})*> to C<(?:a{2,})?>.
+
+Finite products must fit below C<REG_INFTY>. An open maximum stays open
+without multiplying the sentinel.
+
+=head2 A repeated group around one star
+
+C<(?:a*)+>, C<(?:a*)*> and C<(?:.*){1,2}> match what the inner star
+matches, in the same order of preference. The first iteration takes the
+longest run. Each time it gives a character back, the later iterations
+can only return to endpoints that were already tried before they reach
+the next shorter one. So the first visit to each endpoint comes in
+descending order, exactly as for the plain star, and the zero-iteration
+case adds only the empty match the star has anyway. The nested form
+revisits every endpoint many times, which is where its cost comes from.
+
+A group around C<a{0,n}> works the same way, up to C<n> characters at a
+time. An unbounded group gives the star, and C<(?:a{0,n}){p,q}> becomes
+C<a{0,n*q}>. The outer minimum drops out because any iteration can be
+empty. This matters most for C<(?:a?){n}>, which otherwise has C<2**n>
+ways to fail. The product must fit below C<REG_INFTY>.
+
+A lazy outer range has no single equivalent: C<(?:a?){1,3}?> tries one
+character, then two, three and none. Captures inside the group, or a
+capture as the group, keep the nested loops. With neither, the capture
+mode has nothing to act on.
+
+The rewrite applies to a greedy uncaptured group whose whole body is a
+greedy repeat with no minimum, on an atom the repeat pass can move, and
+only when retries at the same endpoint cannot be observed. A second
+attempt from the same position, with the same captures and loop counts,
+fails the same way unless something records the attempt or reacts to
+it. C<S_iirex_can_merge_retries> refuses a pattern with a backtracking
+verb, C<\K>, C<\G> or a code block whose execution count matters.
+C<(*{...})> explicitly allows the optimizer to change that count.
+Captures, backreferences, assertions and calls elsewhere in the pattern
+do not by themselves block merging. To restrict this check to simple
+patterns, build with C<-DIIREX_OPTIMIZE_PURE_RETRIES=0>. C<\d>, C<\w>
+and C<\s> count as movable atoms under C</u> and C</a>, where they name
+a fixed set. It also exposes the star to
+later passes: C<(?:.*)+=> gains the implicit line anchor of C<.*=>.
+Compile with C<-DIIREX_OPTIMIZE_NESTED_STAR=0> to disable it.
+
+=head2 Adjacent repeat sums and retries
+
+Adjacent greedy repeats of the same eligible atom can add their bounds.
+For example, C<[ab]+[ba]+> becomes C<[ab]{2,}> because the resolved
+classes have equal members and negation. On a run of length C<R>, if the
+first repeat consumes C<k> characters, a second repeat with bounds
+C<p,q> tries endpoints from C<min(k+q,R)> down to C<k+p>. As C<k>
+decreases by one, each feasible interval adds just one new shorter
+endpoint. A single greedy repeat tries the distinct endpoints in the
+same order. The sum pass checks finite bounds against C<REG_INFTY>
+before adding.
+
+The same argument works in units of a whole word. For example,
+C<(?:ab){2,4}(?:ab){3,5}> can become C<(?:ab){5,9}>. Each block
+consumes one C<ab> and has no alternative way to match. Even when
+a word overlaps itself, as in C<aba>, the second loop can only start
+at a block boundary set by the first.
+
+The copies need not match identical text. C<(?:[ab]c)+(?:[ba]c)+>
+can become C<(?:[ab]c){2,}> because both loops accept exactly the
+same two-character blocks. C<iirex_repeat_word> finds the single arm
+of each noncapturing group. The sum pass compares the tests in order,
+using the bytes of exact literals and the resolved members of classes.
+Each test must consume a fixed amount of text without leaving a choice
+to retry. C<-DIIREX_OPTIMIZE_WORD_SUMS=0> disables this case.
+
+A rewrite can preserve first visits while removing later visits to
+the same position. Try this with each compiler.
+
+    my @visits;
+    "aaaaaa" =~ /\A(?:a{2,3}){2}(?{ push @visits, pos() })(*FAIL)/;
+    print "@visits\n";    # 6 5 5 4
+
+The code block sees 5 twice. The first iteration can take three
+characters and the second two, or the first two and the second three.
+A single C<a{4,6}> loop would visit 5 only once.
+
+If just one count varies, each endpoint has one partition. Subtract
+the fixed counts from the total and the remainder is the only possible
+value of the variable count. For example, C<a{2}a{1,2}a{3}> tries
+seven and then six, just like C<a{6,7}>. A short subject can rule
+out seven in either spelling. Even a code block after the run sees
+the same attempts.
+
+When a second count varies, the sum might remove retries. The
+planner asks C<S_iirex_can_merge_retries> about the entire pattern,
+as it does for nested products involving ranges. For example,
+C<(a{1,2}a{2,3})> becomes C<(a{3,5})>. The capture records the whole
+run, so it cannot distinguish the two splits of four characters.
+
+When duplicate attempts must survive, the planner can still finish
+the first sum and start a new one at the second variable count. Before
+a code block it reduces C<a{2}a{1,2}a{3}a{1,2}a{2}> to C<a{6,7}a{3,4}>.
+Both visit positions 11, 10, 10 and 9 on eleven a's.
+
+This check sees only the pattern being compiled. If a C<qr//> is
+later returned by C<(??{...})>, a block in the caller can observe
+fewer failed attempts after a rewrite that merges retries. For example,
+C<qr/(?:a){1,2}(?:a){1,2}/> can become C<a{2,4}>. A caller that
+accepts only on the second visit to position 3 on C<aaaa> can now
+fail. The number of executions on failed paths is unspecified.
+See L<perlre/Embedded Code Execution Frequency>.
+
+=head2 Moving mandatory counts ahead of the choices
+
+Even when retries matter, we can often avoid exploring splits that
+cannot finish. Consider C<a{1,2}a{2,3}\K> on C<aaa>. The C<\K> prevents
+merging retries. If the first loop takes two characters, the second
+cannot get its two. With many such loops the executor can try
+exponentially many prefixes before finding the one split that fits.
+
+Write each count as a minimum plus an extra. Put the sum of the
+minima in the first loop and leave the extras in their original
+order. Here are the choices on five a's, just before C<\K>.
+
+    extras    original       rewritten      endpoint
+              a{1,2}a{2,3}   a{3,4}a?
+      1 1        2 + 3          4 + 1          5
+      1 0        2 + 2          4 + 0          4
+      0 1        1 + 3          3 + 1          4
+      0 0        1 + 2          3 + 0          3
+
+Every loop tests the same single character at each position. A row
+fits exactly when the run has enough characters for its total.
+Moving the minima preserves that total for every row. Each greedy
+loop still tries its extras from largest to smallest, so the rows
+that fit reach the continuation in the same order, duplicates
+included. On C<aaa> only the last row fits. The first loop now
+takes all three characters and there is no room for any extras.
+
+This argument starts at a given position. A stronger required prefix
+can change which positions the search tries in the first place.
+The planner therefore skips this step for patterns with embedded
+code, control verbs or C<\G>. It also requires finite bounds. If
+many rows fit and the continuation fails, retries can still take
+exponential time.
+
+For differential checks, C<-DIIREX_OPTIMIZE_REPEAT_MINIMA=0> disables
+just this step. C<-DIIREX_OPTIMIZE_REPEAT_SUMS=0> disables the whole
+adjacent repeat pass. C<-DIIREX_OPTIMIZE_REPEAT_RANGES=0> disables
+nested range products.
+
+=head2 Fill gaps between fixed-size blocks
+
+C<(?:a{3}){2,4}a{0,2}> can become C<a{6,14}>. Each time the
+outer repeat gives up a block, the tail can take back two characters.
+Read each row from left to right in retry order.
+
+    Blocks    Lengths tried with 2, 1, 0 trailing copies
+       4          14  13  12
+       3          11  10   9
+       2           8   7   6
+
+A run of ten characters starts at 10 in the second row. For any
+block size N, dividing a length by N gives the block count and the
+remainder gives the tail count. Each length occurs exactly once.
+A shorter tail leaves holes. A longer one tries some lengths twice.
+Putting the tail first can change the order.
+
+A mandatory part of the tail shifts every row by the same amount.
+For example, C<(?:a{3}){1,2}a{2,4}> tries 10, 9, 8, then 7, 6, 5.
+On seven characters the two blocks leave too little room for the
+mandatory two copies. That row never reaches the continuation.
+In general, subtract the tail minimum before dividing by the block
+size. The quotient gives the block count and the remainder gives
+the extra copies in the tail. This preserves the order and number
+of visits even when the subject cuts off several rows.
+
+For related work on which counts are possible, see Pekka KilpelE<auml>inen
+and Rauno Tuhkanen, L<Regular Expressions with Numerical Occurrence
+IndicatorsE<mdash>preliminary results, section 5|https://cs.joensuu.fi/tutkimus/publications/reports/A-2003-1/page163.pdf#page=8>.
+Proposition 5.2 treats a nested repeat whose inner minimum is zero.
+It establishes language equivalence. The argument above addresses
+a different shape and also accounts for Perl's retry order.
+
+C<iirex_fill_repeat_gaps> requires greedy repeats of the same
+single-character test in a noncapturing block and its tail. It runs
+after repeat sums so that an independent prefix such as the first
+C<a?> in C<a?(?:a{2})+a?> retains its own retries. Disable gap filling
+with C<-DIIREX_OPTIMIZE_REPEAT_GAPS=0>.
+
+=head2 First and last characters
+
+Consider the boundary just after C<[ab]+> in this pattern.
+
+    [ab]+ (?:c|d?) [ef]
+         ^
+         |  c          one arm
+         |  d          the other arm takes d
+         |  e or f     the other arm matches empty
+
+There are two different questions here. The group can begin with
+C<c> or C<d>, or match empty. The whole suffix can begin with any of
+C<cdef> and must consume a character. A decision about the loop
+needs the second answer. Looking only at the group misses the path
+through its empty arm.
+
+C<iirex_edge_of> in F<regcomp_iirex_edges.inc> answers the first
+question for either end of a subtree. It follows the live links, so
+a joined word contributes just one character at each end. A choice
+takes the union over its arms and can match empty if any arm can.
+A sequence takes the union up to and including its first mandatory
+child. For the last character, visit the children in reverse order.
+A zero minimum adds an empty path. A zero maximum leaves only that
+path.
+
+C<iirex_edge> holds a single code point directly or borrows a resolved
+class and its inversion flag. Only combining different tests needs a
+private inversion list. C<iirex_merge_edges> combines the characters
+and leaves the caller to handle the empty paths. An unknown test or
+an effect such as entering a capture prevents a proof. A limit of 64
+nested calls bounds the traversal stack. A union exceeding 512
+inversion-list boundaries becomes unknown to bound the cost of
+repeated unions. Neither limit changes which patterns can compile.
+
+C<S_iirex_possessify_arm> answers the second question by walking a
+candidate sequence from right to left. At each step it holds the
+first characters of the suffix already visited. A mandatory child
+replaces that summary. An optional child adds characters to it.
+Thus every loop in a chain can inspect its own continuation without
+rescanning all later siblings. No facts are stored on the AST, and
+temporary sets are released after the sequence.
+
+In C<(?:[ab]+?|[xy]+)[ad]> both arms leave the group at the same
+place in the program. Start each arm's suffix with C<[ad]>. The
+first loop can give back an C<a>, but the second can only give back
+an C<x> or C<y>. Only the second becomes possessive.
+
+For C<(?:[ab]+?a?|[ab]+)[cd]?[ef]> the suffix starts with one of
+C<c>, C<d>, C<e> or C<f>. Compute this set once. Each arm borrows
+it just as it would borrow a class. Adding C<a> for the optional
+literal in the first arm makes a private union. The second arm still
+sees only the original four characters, so its loop can commit.
+
+Pass the summary down through at most 64 nested groups. Start a
+fresh analysis inside an assertion or an atomic group.
+
+A capture is passed through like a plain group. In C<(\d+)a> the loop
+is followed by the C<a> outside the group, and since only one split
+can reach it the group records the same text either way. This holds
+only while nothing calls the group. In C<(\d+)a(?1)5> the call
+continues with a C<5>, which the loop could give back, so a pattern
+with any call starts a fresh analysis inside each capture.
+
+The summary of the suffix asks only which character is consumed next,
+so it uses C<NU_EDGE_THROUGH>. A capture after the loop counts as its
+contents, as in C<[^,]+(,)>. A lookaround, an anchor or a boundary
+adds a condition on the position without consuming anything, and the
+character after it still has to match there. In C<\d+\ba> the loop
+commits because of the C<a>.
+
+A test for the end of the string is different, because it says what a
+character given back would meet. Where C<\z> holds there is no next
+character, so a loop in front of it can give nothing back: C<\s+\z>
+commits whatever the class. C<$> and C<\Z> also hold in front of a
+newline, with or without C</m>, so C<\d+$> and C<[ \t]+$> commit and
+C<\s+$> does not. On C<" \n"> its loop first takes both characters,
+and C<\s+$\n> then needs the newline back. C<NU_EDGE_ENDS> asks
+C<iirex_edge_of> for this reading: C<\z> is an empty edge that is not
+nullable, and C<$> is a newline. Only this pass uses it. The edge does
+not say that a character follows, which the lookahead pass needs to
+know.
+
+A positive lookahead that must see a character adds a second
+condition. A character given back has to pass it as well as match
+what is consumed next, so the loop commits when its class is disjoint
+from either: C<\d+(?=px)> and C<\w+(?=\s*=)> because of the lookahead,
+C<\d+(?=\w)-> because of the hyphen. A lazy C<\d+?(?=px)> commits too.
+The lookahead counts for as long as only tests of the position lie
+between it and the loop, and through the end of a group that runs
+once, as in C<(\d+)(?=px)>.
+C<\w+(?=\s|$)> does not yet, because one arm of the choice names no
+character.
+
+A negative lookahead counts when its body is one test of one
+character: a class, a shorthand or an exact character. C<(?!\d)>
+then passes exactly the characters that are not digits, so in
+C<\d+(?!\d)> and C<\w+(?!\w)> nothing the loop gives back can pass.
+A longer body such as C<(?!\d\d)> can also fail after its first
+character, which tells the proof nothing, and a test under C</i> is
+left out because its set is not exact. Lookaheads in a row are all
+kept, as in C<\s*(?!\d)(?=\w)>, where the second is the one that
+decides. Of more than eight, the eight nearest the loop count.
+
+Sometimes neither test rules out a retry on its own. In
+C<[ab]+(?=[ac])[bc]> the lookahead would accept an C<a> from the
+loop and the following class would accept a C<b>. Only C<c> passes
+both tests, and the loop cannot give one back. When the two simpler
+checks leave the question open, C<S_iirex_disjoint_three> walks the
+three inversion lists together. It stops at the first character in
+all three sets, without building an intersection. Under C</d> the
+proof must hold for both byte and UTF-8 subjects.
+
+An assertion can run code or fire a verb before the next test fails.
+In C<\d+(?=1(?{ ++$tries }))[ab]> the class rejects every digit,
+but a shorter run can still increment C<$tries>. A later alternative
+can depend on that count. This pass leaves loops alone when the
+pattern contains both an assertion and a verb or non-optimistic
+code block.
+
+=head2 The two ways out of a repeat body
+
+In C<(?:x[ab]+?)+[cd]> the inner loop can reach either the C<x>
+of the next iteration or the C<[cd]> after the group. Neither can
+consume an C<a> or C<b>. The inner loop can therefore take the
+whole run. The outer loop keeps its original count and retry order.
+
+Combine the first characters of every arm with those of the exit.
+The same union works for a fixed count. Earlier iterations must
+restart and the last must exit, so the proof must cover both.
+In C<(?:x[ab]+?|a){2}[cd]> the second arm can use an C<a> returned
+by the first. Committing to both C<a>s in C<xaac> would leave
+nothing for the second iteration.
+
+In C<(?:x[ab]+?|y?)+[cd]> an iteration can match nothing. This
+leaves the same character in front of the matcher. Whether it tries
+another iteration or the empty iteration check forces it to exit,
+it must eventually consume C<x>, C<y>, C<c> or C<d>. None can use
+a character returned by C<[ab]>. Replacing C<y?> with C<a?> breaks
+the proof. So does an optional exit test with nothing after it, or
+an arm that can run code before its first test.
+
+A possessive group commits before the exit test runs. For example,
+C<(?:x[ab]+?)++[cd]> fails on C<xaac>. The lazy loop takes one C<a>,
+the next iteration fails to find C<x>, and the group commits. Taking
+both C<a>s would turn that failure into a match.
+
+In C<(a*)*c> the next iteration can start with C<a>, but all it can
+do is take more of the same run. Only the end of the run can reach
+C<c>. The first greedy path already takes the whole run and makes a
+final empty capture there. C<(a*+)*c> keeps that path and avoids
+trying other ways to divide the run between iterations.
+
+This exception needs a single greedy star inside a greedy capture
+repeated with C<*> or C<+>. The usual exit test must still rule out
+every shorter run. C<(a*)*ab> needs to give back an C<a>. The pass
+also leaves the star alone in clear capture mode, when the pattern
+can inspect the capture, or when retrying can have side effects.
+
+=head2 A run in one turn of a group loop
+
+C<"(?:[^"\\]|\\.)*"> matches a quoted string one character per
+iteration. Written as C<"(?:[^"\\]++|\\.)*">, the first arm takes a
+whole run of ordinary characters in one iteration, which is several
+times faster. The change is safe when the loop never returns to an
+earlier iteration, because it then takes the first arm that matches
+at each position, and a run is what repeated turns of that arm
+would have taken.
+
+A possessive loop never returns. A plain or lazy one does not need
+to when its text can be read in only one way, which
+C<S_iirex_one_way_loop> establishes from three conditions. Each arm
+can match in only one way from a given position. No character can
+start two arms. And no character that starts an arm can start what
+follows the group, so giving an iteration back leaves the match
+where the exit test must fail.
+
+C<S_iirex_one_way_arm> accepts an arm made of exact text and single
+character tests, each unrepeated, repeated a fixed number of times,
+or already committed. It runs after the loops inside the arms have
+been judged, so C<(?:\s|#.*\n)*(?=\w)> qualifies once C<.*> has
+committed. Text under C</i>, a nested group and an arm that can
+match nothing are refused. The end of the string and a lookahead
+after the group count as exit tests, as they do for a loop over one
+character.
+
+C<S_iirex_run_arms> then turns each arm that is one character test
+into a committed run, provided that no earlier arm can start with
+one of its characters. C<(?:bc|[ab])*+> is left alone, because the
+first arm could begin inside a run of the second. The run is one
+iteration, so the loop must be C<*> or C<+>, and the group must not
+capture, since the capture would hold the run.
+
+The loop itself keeps its quantifier. A loop with one reading could
+be made possessive, but the matcher remembers the positions where a
+plain group loop has failed and skips them from later starting
+points. An atomic group around the loop loses that, and failing
+scans of C<(?:\d+,)+\s> took twice as long when it was tried.
+
+=head2 Sharing a class before a word choice
+
+In C<(?:\d+foo|\d+bar|\d+baz)> each arm scans the same digits.
+Moving the scan before the choice gives C<\d++(?:foo|bar|baz)>.
+The trie builder now sees three plain words. It keeps their order,
+including retries when one word is a prefix of another.
+
+The order of two decisions changes here. Originally the first arm
+tries every possible run length before the second arm starts. After
+factoring, all arms try the longest run first. A fixed count has only
+one endpoint. For a variable count, every word must start outside
+the class. Giving back a character would leave that character in
+front of the word, so the run can also be possessive. Without this
+test C<(?:\d+2|\d+X|\d+Y)> on C<12X> would match C<12X> instead
+of C<12>.
+
+The pass looks for at least three arms in a plain, unquantified
+C<(?:...)>. Moving a class out of a modifier scope could change its
+meaning when the printed pattern is compiled again. The first arm
+supplies the spelling of the shared class. The printer skips the
+old copies when it visits the arms. Disable this pass with
+C<-DIIREX_OPTIMIZE_FACTOR_PREFIXES=0>.
+
+=head2 Disjoint adjacent classes
+
+On C<[ab]+[cd]> the first loop stops just before a character it
+cannot consume, or at the end of the subject. Suppose the rest of
+the pattern fails. Every shorter match of the loop puts C<[cd]>
+on an C<a> or C<b>. That test must fail before any later part of
+the pattern can observe the retry. This also explains why making
+the second class optional would invalidate the proof.
+
+For C<[ab]+?[cd]> the lazy loop tries the same shorter splits first.
+Only the longest run can reach the continuation. Make the loop greedy
+before making it atomic. Wrapping the lazy loop alone would commit
+to one character and fail on C<aaac>. If the second test is optional,
+C<[ab]+?[cd]?> can succeed after one character, so keep the lazy loop.
+
+This use of disjointness for lazy repeats follows
+L<the .NET 9 regex compiler, RegexNode.cs|https://github.com/dotnet/runtime/blob/v9.0.0/src/libraries/System.Text.RegularExpressions/src/System/Text/RegularExpressions/RegexNode.cs#L1884-L1902>.
+
+C<S_iirex_possessify> checks unbounded repeats after sums and
+products. It follows the current sibling links to a mandatory test.
+Compare the loop's class with the possible first characters of the
+continuation. A longer word can qualify on its first character alone.
+When both sets are inversion lists, walk them together, applying both
+changes at a shared boundary before testing for overlap. This handles
+negation without constructing either complement.
+
+The same proof works for C<[ab]+(?:ca|cat)>. Both arms start with
+C<c>, so neither can succeed on a character returned by the loop.
+The choice still has two ways to match C<cat>. Only the loop loses
+its retries.
+
+For C<[ab]+[cd]?[ef]> the optional C<[cd]?> cannot consume a character
+returned by the loop. It must match empty, leaving the same character
+for C<[ef]>, which rejects it. Replacing C<[ef]> with C<[ae]> permits
+a shorter split and blocks the rewrite. A code block before the
+required test also blocks it because the code could count retries.
+See L</First and last characters> and
+L<PCRE2's comparison of subsequent opcodes|https://github.com/PCRE2Project/pcre2/blob/pcre2-10.45/src/pcre2_auto_possess.c#L548-L730>.
+
+The same test works for lazy loops because every shorter split fails
+before any observable action. If all following tests are optional,
+the proof fails in both directions.
+
+For C<[ab]+?c?[de]> the two paths start with C<c> and C<[de]>.
+Both reject a character returned by the loop, so the loop commits.
+The optional C<c> commits for the same reason, and the result is
+C<[ab]++c?+[de]>. A mandatory literal works the same way, so
+C<[ab]+?c[de]> becomes C<[ab]++c[de]> and C<[^,]+,> becomes
+C<[^,]++,>. A bound makes no difference to the argument, so
+C<\d{1,3}\.> becomes C<\d{1,3}+\.> and C<\d?x> becomes C<\d?+x>. A
+fixed count such as C<\d{2}> has nothing to give back and is left
+alone. The executor would check for the literal before each
+retry of a greedy loop, but a possessive one leaves no state behind
+at all.
+
+The loop and what follows it can be bracketed classes or shorthands
+such as C<\w> and C<\d>, so C<\w+\s> becomes C<\w++\s>. Under C</d> a
+shorthand follows Unicode rules for a UTF-8 subject and ASCII rules
+otherwise. The two sides must then be disjoint under both, which
+C<\w+\W> is and C<\w+[\xe9]> is not. A subject that is not UTF-8
+holds nothing above 255, so that reading is compared only up to
+there. C<[\w]+\W> commits although the set for C<[\w]> lists word
+characters above Latin-1 that the ASCII reading of C<\W> would also
+accept. A locale class is never part of the proof.
+
+A class compiled under C</i> already holds every character that folds
+to one of its members, so C<(?i)[a-z]+\d> becomes C<(?i)[a-z]++\d>.
+C<(?i)[a-z]+[\x{212a}]> does not change, because Kelvin sign folds to
+C<k>. A class with a member that can match two characters, such as a
+ligature, stays out of the proof.
+
+The loop can also be over one exact character or over a dot. C<a+b>
+becomes C<a++b> and C<-+E<gt>> becomes C<-++E<gt>>. A dot takes
+anything but a newline, so C<(.*)\n> becomes C<(.*+)\n> and C<.+$>
+becomes C<.++$>. Under C</s> a dot shares a character with whatever
+follows it, and only an end of string test lets it commit, as in
+C<(?s).+\z>.
+
+A literal matched under C</i> takes part when its first character is
+an ASCII one, which then stands for itself in either case, so
+C<(?i)\d+px> becomes C<(?i)\d++px>. A C<k> also stands for Kelvin sign
+and an C<s> for long s, the only ASCII letters that fold with anything
+but their other case. A subject character that folds to several can
+match the start of a literal, as a ligature matches C<st>, and the
+first character is then neither C<s> nor C<S>. When a literal starts
+with such a sequence its first character also stands for every
+character that folds to several, so C<(?i)\d+st> commits and
+C<(?i)[^s]+st> does not. Text with nothing in it to fold, such as
+C<: >, is compared as written.
+C<S_iirex_folded_first> makes this decision for the edge analysis.
+
+Only the loop proof asks for folded text and classes, by passing
+C<NU_EDGE_FOLDS>. The passes that remove a lookahead or an arm must not.
+Two pieces that fold match one piece at a time, so C<(?i)f(?=i)i> does
+not match the ligature U+FB01. Without the lookahead the pattern reads
+C<(?i)fi>, which does, and a group or a one-character class between
+the pieces does not keep them apart. Making a loop possessive moves no
+text, so it is safe.
+
+A bracketed class that holds such a shorthand has the same two
+readings, as in C<[\w.-]+@> or C<[^\s=]+=>. The parser records them as
+one list, a second list of members that count only in a UTF-8 subject,
+and a flag for a class that takes every byte above ASCII in a byte
+subject. C<iirex_class_edge> builds the set for each reading from
+those. Both are exact, so a negated class is the exact complement
+under each. C<[\w.]+\xe9> keeps its retries, because an C<e> with an
+acute accent is a word character in a UTF-8 subject.
+
+A possessive loop over one character is emitted as a C<STAR>, C<PLUS>
+or C<CURLY> with its possessive flag set. The executor takes the
+longest run and goes on without leaving a state to retry. Other
+possessive loops are wrapped in C<SUSPEND> and C<SUCCEED>. The
+printer shows C<[ab]++[cd]>. The greedy mode stays on
+the node so that the search planner can still skip redundant starts
+within a leading run. C<OPTIMISEM> names the two nodes that prove
+the rewrite. Compile with C<-DIIREX_OPTIMIZE_POSSESSIVE=0> to
+disable it.
+
+A second rule covers classes that overlap. In C<[ab]+[ac]*\z> the
+second run can be empty and must reach the absolute end. If some
+shorter first run lets the match get there, every character after that
+split is in C<[ac]>. So are the characters after the greedy split,
+which are a tail of those. The greedy split therefore works whenever
+any does, and it leaves the same position and captures, so the first
+run becomes C<[ab]++>. C<OPTIMISEM> reports that only its greedy split
+can reach the end.
+
+With a required second run, C<[ab]+[ac]{2,}\z> on C<aaa> must leave
+two characters for C<[ac]>. The matcher stops the first run at the
+latest split that leaves this minimum, or earlier if its class stops
+matching. The same proof applies. Moving a successful split up to
+that point leaves a suffix of the successful second run, still long
+enough and no longer than its maximum.
+
+The dump marks the first loop C<< <reserve-tail> >>. The matcher
+reads the minimum from the following C<PLUS> or C<CURLY> and counts
+back from the end in characters. For a byte subject this is one
+subtraction. For a UTF-8 subject, counting back a long suffix at
+every start can make a linear scan quadratic. The matcher uses
+ordinary greedy retries for minima above 32 on those subjects.
+
+The printed pattern keeps the first
+quantifier greedy. Writing C<++> would take all three characters.
+An explicitly possessive first loop must still do exactly that.
+
+Both rules need C<\z>, because C<$> and C<\Z> also accept before a
+final newline. They leave a lazy first run alone. Compile with
+C<-DIIREX_OPTIMIZE_TERMINAL_RUN=0> to disable it.
+
+=head1 PLANNING AND EMISSION
+
+=head2 Dropping an arm that an earlier one repeats
+
+C<(?:X|Y|X)> is C<(?:X|Y)>. The second C<X> starts where the first did, with
+the same captures, and fails in the same way. With n groups like
+C<(?:ab|ab)> in a row, a failure behind them is otherwise found 2**n times.
+C<S_iirex_drop_duplicates> compares the arms of each group, from the inside
+out, and keeps the first of those that are the same. The group keeps its
+kind, so C<< (?>a+|a+) >> is C<< (?>a+) >>. The arms of a condition are not
+alternatives and stay.
+
+The trees have to be the same, and not only what they match: C<a|[a]> and
+C<a|(?i:a)> keep both arms. A plain group around a whole arm makes no
+difference. Classes that hold sequences of characters are not compared. Nor
+is a call that is one of the alternatives of its own group, in a pattern
+with a lookbehind. The length of that is measured with the other
+alternatives in mind.
+
+An arm stays if it has a capture, a verb or a code block of any kind. An arm
+with a call stays if there is a verb or a code block anywhere in the
+pattern, as the call could lead to it. All arms stay if there is a C<(?{ })>
+or C<(??{ })> anywhere in the pattern, since that can count the attempts. It
+does not have to be written behind the choice. In
+C<(?:(?{ $n++ })(?:X|X)){3}> it runs again after an C<X>, and a call can do
+the same. A pattern returned to such a block obeys the same rule if it was
+returned as a string. The matcher passes C<PMf_PESSIMIZE> to the compiler
+then. A returned C<qr//> object was compiled on its own. The parser asks the
+same question before it drops a second empty arm, and knows the answer from
+the list of code blocks, which is complete before it starts. The optimistic
+C<(*{ })> and C<(**{ })> allow the rewrite if they are not in the arm.
+
+Warnings about the pattern come before the rewrite. Matching can warn too,
+about a locale or about a code point above Unicode, and which arms are left
+decides whether it gets there. A pattern for which
+C<S_iirex_reports_in_match> finds that possible is left alone. The pass does
+not run on patterns that go to the matcher for pending folds. Compile with
+C<-DIIREX_OPTIMIZE_DUPLICATES=0> to disable it.
+
+=head2 Replacing a choice with a character class
+
+C<(?:a|b|[cd])*> can use the same simple loop as C<[a-d]*>.
+C<S_iirex_class_choices> walks choices from the inside out, before
+literal joining. Each arm must test exactly one character against a
+fixed set. A capture around the choice stays in place. A capture
+inside an arm rules out the rewrite because taking that arm sets a
+buffer that the other arms leave alone.
+
+Under C</i> an arm that is one ASCII letter stands for both of its
+cases, so C<(?i)a|b|c> becomes C<[ABCabc]>. Outside C</aa> the letters
+C<k> and C<s> also bring the Kelvin sign and the long s. Text with no
+case, which the folding pass marks C<EXACT_NF>, counts as a plain
+character. Other folded characters keep the choice: the sharp s can
+match two characters, and a Latin-1 letter under C</d> depends on the
+encoding of the subject.
+
+If two arms accept the same character, a later failure can try the
+same suffix twice. For example, C<(?:a|[ab])(?{ $n++ })(?!)> increments
+C<$n> twice on C<a>. Overlapping sets require the same check for
+observable retries as repeat sums. Compile with
+C<-DIIREX_OPTIMIZE_CLASS_CHOICES=0> to keep the original choices.
+
+=head2 Bringing letters together that one character can match
+
+A sharp s matches C<ss> under C</i> only if both letters are in one
+literal. C<s?s>, C<(?:a|s)s> and C<s{2}> can match two letters one after
+the other as well. C<S_iirex_join_folds> in F<regcomp_iirex_fold.inc>
+rewrites them as C<(?:ss|s)>, C<(?:as|ss)> and C<ss>, which mean the same
+with or without folding. It runs before all other passes that move or
+combine nodes, so that they see the letters where they end up.
+
+A loop has no longest literal to write out. Instead a loop over a letter,
+or over alternatives of letters, becomes one over a class that also has
+each character whose whole fold is those letters. C<s+> becomes a loop
+over a class with C<s> and the sharp s in it, among others. Under C</d> a
+sharp s gained that way counts only for a UTF-8 subject.
+
+In C<s+t> the last C<s> and the C<t> can be one character as well, and so
+can the two C<f> and the C<i> of C<f+i>. If the letter of the loop cannot
+follow itself in a fold, one iteration joins the letter behind it. If it
+can, as C<s> and C<f> do, C<S_iirex_fold_loop_then> makes the choice between
+characters. C<s+t> becomes C<(?:S+E|J)>, where C<S> is a character that is
+one or more C<s>, C<J> one that is C<s> and then C<t>, and C<E> is C<J> or a
+C<t>. This holds only if no character can also have a letter from
+before the loop or from behind the C<t>, so C<(?:a|s)s+t> stays as it is.
+A loop that needs three or more letters does too.
+
+A class written in the pattern matches one whole character. It shares none
+with what is beside it or with another iteration, so C<[st]+> does not
+match a sharp s although C<(?:s|t)+> does. The pass must therefore run
+before C<S_iirex_class_choices> makes a class of such alternatives. The
+parser has already turned a class like C<[sS]>, whose members all have one
+fold, into a literal, so that is the letter.
+C<S_iirex_fold_class_joins> is the one place that decides whether the
+letters of a class take part. The rules for a class that does apply inside
+C<(*fold_classes:...)>. There C<[st]s> becomes
+C<(?:[\xDF\x{1E9E}\x{1DF95}]|[st]s)>, a choice between the characters
+that match both letters and the pattern as written.
+The parser records the lexical setting on each eligible class. The
+rewrite uses the membership of a character's canonical folded letter,
+with separate byte and UTF-8 sets under C</d> where needed. An open loop
+can also take all the letters of a fold in one subject character.
+
+For adjacent scoped classes the compiler records the possible transitions
+at each position as a C<NU_FOLD_CLASS_RUN>. Each transition consumes one
+subject character and advances by the number of classes that its fold
+takes. The emitter shares the continuation after each transition, so the
+program grows with the length of the run. A letter that can share a
+character with such a run becomes a class of one letter in it, as the C<s>
+in C<s[a-z][a-z]> does. When a literal moves into the arms of a choice,
+it can bring an adjacent stretch of classes with it. Each arm can then
+share a fold across the original boundary between the literal and the
+classes. Reading a sequence into terms takes plain groups apart, and
+C<S_iirex_fold_exposed> has the sequence written back where that puts two
+classes next to each other. At some repeat boundaries, a
+local rewrite adds an alternative that consumes the shared character
+and continues from the appropriate point in the repeats. Under C</ii>
+the count of a repeated class is one of letters, and
+C<S_iirex_fold_write_out_class> writes C<[^a]{2}> as C<[^a][^a]> if the
+count is small. The turns of a class with longer members are written as
+alternatives.
+
+F<regen/mk_invlists.pl> writes tables of which letters any fold has next
+to each other. One walk over the tree compares the ends of neighbouring
+nodes with those. Without a match nothing else is done. Otherwise the pass
+reads each sequence into a list of terms, applies its rules, and builds
+new nodes only if one was used. A loop that merely gains characters keeps
+its node.
+
+C<(*fold_break)> is a C<NU_BOUNDARY> node of the type C<NU_FOLD_BREAK>. Like
+other boundaries it ends a run of letters here and in the pass that joins
+literals, which is all that it is for. C<S_iirex_drop_breaks> removes it
+after that, so the matcher never sees one. Literals that it kept apart stay
+two nodes, since no later pass joins text that folds.
+
+New nodes copy their place in the source from an old one, so several can
+have the same. C<respelled> tells the printer to write such a tree from
+its nodes. C<re::optimize> returns the original text of a sequence
+rewritten here, since compiling that applies the rules again. Its result
+can be put next to other letters, so it does not make a class of letters
+that a fold could join to those, nor a loop over them possessive.
+C<S_iirex_output_letter> picks them out.
+
+The rules also apply inside an atomic group, a possessive repeat and a
+lookaround, each on its own. Such a group keeps the first match it finds,
+so a loop that gained a character there can leave too little for what
+follows. C<s*+ss> then fails on a sharp s, as it does on C<ss>.
+
+Compile with C<-DIIREX_FOLD_ACROSS=0> to disable the pass.
+
+=head2 Taking out what can never match
+
+A possessive loop leaves nothing that it could have taken, so C<s*+ss>
+never matches. C<S_iirex_drop_dead> finds such a sequence and removes it
+from the alternatives around it, so that C<(?:s*+ss|s)> becomes C<(?:s)>.
+The tests for whole-character classes cannot be applied to scoped
+classes, which can stop between letters of one subject character.
+So C<(?:s*+ss(*fc:[ab])|s)+> keeps its first alternative, and with it the
+letters of that, which stop the loop from being one over C<s>.
+It also keeps only the first alternative of an atomic group if that is
+text and character tests, and every way through the others begins with
+the same. C<< (?>a|ab) >> is C<a>, and no longer needs to be atomic.
+Under C</i> no fold may lie across the end of the first alternative.
+C<< (?>s|ss) >> stays, as its C<ss> can take a sharp s. In
+C<< (?:(?>s|ss)|t|s){1,3} >> nothing else does that, since no letters of
+two alternatives are brought together.
+
+A loop with a maximum can leave characters that it could have taken, and
+C<\s*+$> needs none, so both stay. What is behind the loop must take a
+character on every way through it, and only ones that the loop is known
+to take. A sequence with a capture is numbered, and can be called, so it
+stays and has an empty class put in front of it. That compiles to
+C<OPFAIL>. An empty class has a width, so a repeat around it does not give
+a warning about a repeat of nothing. A pattern with a verb or a code
+block, or one that can recurse, is left as it is.
+
+The pass must not hide an error or a warning that comes later. Lookbehinds
+are measured after it, so a part that has one is made to fail and not
+removed. A few things leave the whole pattern alone: a repeat of something
+that takes no character, a property that is looked up when matching or
+that can warn about a code point above Unicode, and locale rules. What
+properties and locales report depends on the rest of the pattern too.
+
+This runs before the pass that brings letters together. It compares
+letters under C</i> and not the characters that match them. By its
+letters C<s*+ss> cannot match, though the loop once left a sharp s
+for the C<ss>. With that alternative gone C<(?:s*+ss|s){2}> is C<ss>, which
+does match one.
+
+A loop over a class is different, since a class takes whole characters.
+C<[sa]++s+> stays, because the C<s+> can match a sharp s that the class does
+not have. Behind such a loop a letter counts as able to begin with any
+character whose fold begins with that letter. C<\w++s+> can go, as C<\w> has
+all of those. That is only so if the loop has taken a character. By the
+letters C<s\w*+s> is C<ss>, with the loop between the two letters of a sharp
+s, where C<\w> has nothing to take. So behind C<\w*+> only a letter that no
+fold has after its first is considered, such as the C<b> in C<\w*+b>.
+As a class takes whole characters, C<\w\w> does not replace C<s{2}> in an
+atomic group, where one character can match both letters.
+
+C<re::optimize> returns the source for a pattern under C</i> that has
+such a part. For others it removes alternatives, but does not show those
+that are made to fail. Compile with C<-DIIREX_OPTIMIZE_DEAD=0> to disable
+the pass.
+
+=head2 Dropping a lookahead the next character implies
+
+C<(?=[a-z])[a-f]> tests one character twice, and the second test
+is the stricter. C<(?!\d)[a-z]+> rejects a digit that the class would
+reject anyway. Each lookahead costs the matcher a nested attempt
+wherever it is reached, so C<S_iirex_drop_assertions> removes the
+ones that cannot change the result.
+
+It compares the first character of the text that follows the
+lookahead in the same sequence with the first character of the
+lookahead's body, using the edges described under
+L</First and last characters>. That text must consume a
+character on every path, so that both tests are of the same character.
+A positive lookahead goes when its body is a single unrepeated
+character test that accepts every character the following text can
+start with. A negative one goes when its body cannot start with any of
+them. Its body may be longer than one character, as in C<(?!foo)bar>,
+but must hold only text, classes and plain groups, so that nothing
+else leaves the pattern with it.
+
+The same comparison can show a contradiction. C<(?=\d)[a-z]+> asks for
+a digit and then for a letter, and C<(?![abc])[ab]> excludes every
+character the class accepts. The negative case needs a body that is a
+single test, since a longer body can fail later. Nothing that holds
+such a pair can match. When the sequence holding it is one arm of a
+choice or of a capture group with other arms, and holds nothing but
+text, classes, plain groups and lookarounds over those, the arm is
+removed. A capture inside the arm keeps it, because the groups after
+it are numbered from there. A bare flag change such as C<(?i)>
+anywhere in the pattern keeps every arm, because one written in an arm
+also governs the arms after it and the printed pattern would lose it.
+The last arm of a group is never removed: the tree has no node that
+means "fail" to put in its place.
+
+The next character is looked for inside a capture or an atomic group,
+and past a lookaround, an anchor or a boundary, none of which consumes
+anything. C<(?!\d)(a)> and C<(?=\w)\ba> lose their lookaheads.
+C<iirex_edge_of> does this only when asked with C<NU_EDGE_THROUGH>;
+its other callers move or merge what they examine and must stop at
+those nodes. At most sixteen items after the lookahead are examined,
+so that a long run of optional items or position tests is not walked
+once for each lookahead in it.
+
+Lookbehind is left alone, and so is everything when the pattern has a
+verb or a code block, since those can observe an attempt. The pass
+runs after literals are joined, because joining relies on neighbouring
+literals being neighbours in the literal pool, and a body such as the
+C<a> of C<q(?=a)abc> sits between them there. The text on either side
+of a removed lookahead therefore stays as two literals. Compile with
+C<-DIIREX_OPTIMIZE_ASSERTIONS=0> to keep every lookahead.
+
+=head2 Spreading text into a choice of words
+
+C<(?:foo|bar)baz> and C<(?:foobaz|barbaz)> match the same text in the
+same order of preference. The second gives the start-class trie longer
+words. With the first, a subject full of C<foo> enters the matcher at
+each one, only to fail on the next character. C<S_iirex_distribute_words>
+moves text from the literal that follows a choice into each word, until
+the shortest word fills about a machine word. Past that a longer word
+rejects few further candidates and costs a copy per arm, so
+C<(?:foo|bar)bazquux12345> becomes C<(?:foobazqu|barbazqu)ux12345>.
+
+The choice must be unquantified and uncaptured, since a capture would
+close inside a word. Every arm and the following literal must be plain
+text that compares exactly. The extended words are fresh copies at the
+end of the literal pool, because an arm and the text after its group
+are not neighbours there. The printer still shows the pattern as
+written. Compile with C<-DIIREX_OPTIMIZE_DISTRIBUTE=0> to disable it.
+
+The planner finds what the words have in common afterwards. A choice
+begins with the text all its arms begin with and ends with the text
+they all end with, so C<(?:a|bc)de> still requires C<de> one or two
+characters in, and C<(?:abcX|bcX)\d> requires C<bcX>.
+
+=head2 Widths and repeat instructions
+
+Return to C<(?:ab|c){2}d>. One iteration consumes one or two
+characters. The repeat consumes two to four, and C<d> brings the
+total to three to five. In the C<OPTIMISEM> width table the choice
+at node 2 has width C<1..2>. That column describes the body I<before>
+repetition. Its parent uses the width I<after> repetition.
+
+Warnings that depend on a width are about the pattern as it was written:
+that a quantifier is on something that matches no text, and that a
+lookbehind with a capture has a variable length. C<iirex_warn_widths()>
+gives them before the rewrite, as C<(?:(?=a)b|)+> is only a repeat of
+nothing once the arm that cannot match is gone.
+
+A group that calls itself has no finite maximum, but it does have a
+shortest match, the shortest path through it that returns. In
+C<a(?:x|(?R))b> that is C<axb>. C<S_iirex_widths> starts every called
+group at "never returns" and measures the whole pattern again until no
+group gets shorter. Each round settles the groups whose shortest path
+needs one more level of calls. An estimate is too long until the rounds
+stop, so nothing reads one earlier. A group that can never return, as in
+C<(a(?1))>, is measured as if the inner call were empty. A pattern with
+verbs keeps that older bound for every call into a group being measured,
+because C<(*ACCEPT)> ends a call early. Build with
+C<-DIIREX_OPTIMIZE_CALL_WIDTH=0> to use the older bound everywhere.
+
+A backreference that matches has matched some value of its group, so
+it is at least as long as the shortest text the group can capture.
+C<(ab)\1> has a minimum length of four. Where the group is a single
+word the reference repeats that word, and the pattern requires
+C<abab>. C<S_iirex_plain_backref> limits this to a numbered reference
+that compares characters exactly, in a pattern where each number names
+one group. Folding can change the length, and a name or a branch reset
+can stand for several groups. The maximum stays unbounded, so a
+backreference still cannot appear in a lookbehind. Build with
+C<-DIIREX_OPTIMIZE_BACKREF_WIDTH=0> to treat a backreference as any
+text.
+
+In C<(a)\1+> the capture just closed, so it must have participated.
+Its only arm matches one exact character and the reference compares
+that character exactly. Keeping the capture and rewriting the loop
+as C<a+> lets the emitter use C<PLUS>. Later passes see a literal,
+so C<(a)\1+a+> becomes C<(a)a{2,}>. With an optional capture, as in
+C<(a)?\1+>, the reference must still fail if the capture is unset.
+The simple loop can skip retries by looking ahead to a literal.
+Keep the reference when a code block could observe those retries.
+Patterns with lookbehind retain the original width checks. Disable
+the substitution with C<-DIIREX_OPTIMIZE_CONSTANT_BACKREFS=0>.
+
+C<Perl_iirex_analyze> allocates a C<iirex_node_analysis> entry per
+current node. The entries record choices such as the repeat opcode,
+alternative plan, and lookbehind bounds. These entries and the choice
+table live through emission.
+
+Search planning releases its position and word tables when it returns.
+Lookbehind then reuses the width table before analysis releases it.
+Each pass uses a save stack scope so that an exception also releases
+its scratch space. Neither scope clears mortals. The emitter still
+needs the SVs that hold character sets and assembled search strings.
+When adding a result to the plan, check that it owns its data or
+refers to storage that survives analysis.
+
+Under C</ii> and C</d> the bounds of a lookbehind can depend on the
+subject: C<\xDF> matches C<ss> in a UTF-8 string, but never in a byte
+string. The bounds in the C<IFMATCH> or C<UNLESSM> hold for any string.
+If those for a byte string are narrower, C<Perl_iirex_measure_starts>
+keeps them too, and the body begins with a C<LOOKBEHIND_START>, which
+fails at the other starts. No other lookbehind has that node.
+
+C<S_iirex_plan_repeats> can select C<CURLYN> for a capture around one
+simple atom or C<CURLYM> for a fixed-width body. It also checks the body
+for effects. A control verb can expose which paths earlier iterations
+keep available for backtracking, even if those paths have equal widths.
+
+A call normally enters its target at C<OPEN>. The planner allows
+calls to a group around a single fixed-width literal or character
+test. For example,
+C<(\d)(?:x(?1))+y> can use C<CURLYM> for the loop. Each iteration
+consumes two characters and returning from the call restores C<$1>.
+If the target itself is repeated, it must be a single test suitable
+for C<CURLYN>. In C<(\d){2}x(?1)> the call enters C<CURLYN> directly
+and tests one digit, regardless of the repeat bounds. On C<12x3>
+the call matches C<3> and C<$1> still holds C<2>.
+If a target can itself make a call, the planner keeps the general loop.
+
+The parser records the lexical capture mode on each node. A quantifier
+on a mode group uses the mode inside the group. In C<(?:(a)|b)+> on
+C<ab>, the second iteration retains C<a> in C<$1>. With
+C<(*clear_capture_mode:(a)|b)+> it clears C<$1>. Even C<{1}> can
+matter when an enclosing loop has already set a capture. A rewrite
+that drops the loop must account for that clear.
+
+The matcher records capture changes on a trail and undoes them on
+backtracking. C<CURLYX> keeps its 16-bit capture floor for the dump.
+In clear mode C<WHILEM> uses the inclusive capture range in C<CURLYX>
+to reset the body on each iteration. After 256 captures,
+C<(?:(b)|cd)+> has floor 256 and a range of 257 through 257.
+C<CURLYN> and C<CURLYM> use the floor field for the capture they
+emulate and the range field for flags, including the capture mode.
+
+For C<(ab)+cd>, the matcher needs the last C<ab> when it tries C<cd>.
+It can wait until then to set C<$1>, even if it has to back up and
+try the tail again. The planner sets C<CURLYM_CLOSE_AT_B> when the
+pattern has no backreferences, conditions, calls or code blocks.
+It checks the whole tree before emission. In C<(ab)+\1>, for example,
+the emitter has yet to see the backreference when it writes the loop.
+The C<OPTIMISE> trace calls this C<close capture at tail>.
+
+=head2 Search checks and alternative plans
+
+In C<(?:ab|c){2}d>, neither arm is required on its own. A test
+that insisted on finding C<ab> would reject C<ccd>. Every match
+needs C<d> at offset 2, 3 or 4 from its start. The search plan reports
+C<floating #7 "d" offset=2..4>. The matcher can use this information
+before it attempts the full program.
+
+C<S_iirex_positions> works from the root down. It gives each arm
+the starting position of the choice. In a sequence it advances by
+the full width range of each child. In this example the choice can
+consume one or two characters per iteration. Its two iterations
+therefore put the C<d> anywhere from offset two to offset four.
+
+The C<required> flag comes from the same walk. It says which nodes
+the structure requires if execution follows the normal path through
+the tree. In C<a(*ACCEPT)b> both letters get the flag, but the verb
+ends the match before C<b>. C<S_iirex_search_prefix> stops the search
+prefix at the verb. Only C<a> can become a check.
+
+=head3 How two checks can share text
+
+C<S_iirex_word_runs> can get two checks out of the same repeat.
+For C<a(b){2,3}c>, C<OPTIMISE> reports
+
+    fixed #2 "abb" offset=0 assembled from required words
+    floating #3 "bbc" offset=1..2 assembled from required words
+
+                two copies    three copies
+    subject     a b b c       a b b b c
+    fixed       a b b         a b b
+    floating      b b c           b b c
+
+The first two copies of C<b> always follow C<a>. The last two always
+precede C<c>. With two copies the checks share both of them. With
+three they share only the middle one. The executor can look for both
+strings without assuming how many iterations the loop will take.
+
+The fixed check lives in C<checks[NU_CHECK_FIXED]> and the floating
+one in C<checks[NU_CHECK_FLOATING]>. A zero C<id> means the slot is
+unused. When a check borrows a slice of the literal pool, the ID
+locates the literal.
+For assembled text C<S_iirex_check_text> reads the scalar directly.
+For example, C<A(*PRUNE)B|A(*PRUNE)C> gives C<fixed #1 "A">.
+C<S_iirex_edge_runs> uses 1 here just to mark the slot as occupied.
+The text comes from the common opening of both arms.
+
+Testing the length instead would lose a real check. The plan for
+C<.{3}$> has C<fixed #3 "" offset=3 tail>. There is no literal to
+look for, but the end anchor still constrains where the match can
+start.
+
+A text that is found wherever the other one is says nothing. In
+C<(?:aaaa|(aa))+[^z]c> the loop gives a fixed C<aa> at the start and a
+floating C<aa> as well. The floating one is longer than C<c>, but only the
+C<c> can end the search early. The texts are found in no particular order, and
+the fixed one can still be replaced by a longer one. So
+C<S_iirex_offer_check>, which takes all of them, keeps the next best floating
+text in C<checks[NU_CHECK_SPARE]>. C<S_iirex_use_spare_check> puts it in the
+place of the floating one when the fixed text is final.
+
+=head3 Text at the ends of groups
+
+Required text can also straddle the end of a group. C<S_iirex_edge_runs>
+records, for each node, the text that one iteration of its body must
+start with and end with. A group with a single arm passes these on, so
+an atomic group, a capture and a repeat of at least one all end with the
+text that ends their body. For a choice the planner keeps the prefix
+and suffix common to all arms. These are strings of required text.
+The sets in L</First and last characters> answer a different question.
+For C<[ab]c>, either C<a> or C<b> can come first, but there is no
+fixed opening text.
+
+In C<^(?:.,){2}c> the last iteration ends in a comma, which gives
+C<",c"> at offset 3. In C<< (?>a+)b >> the loop ends in C<a>, which
+gives a floating C<"ab">. Build with
+C<-DIIREX_OPTIMIZE_EDGE_WORDS=0> to compare plans without these checks.
+
+The pattern is anchored when an anchor is on every path before any
+text is consumed. C<S_iirex_start_anchors> finds one that stands at the
+start, one that opens every arm of a group there, as in
+C<(?:^abc|^def)>, and one that opens a positive lookahead there, as in
+C<(?=^)abc> or C<(?=^a|^b)\w>. A negative lookahead says where the
+start is not and a lookbehind tests an earlier position, so neither
+passes an anchor on.
+
+For a pattern anchored at the start of the string, the executor can
+enter the program as soon as the fixed check succeeds. In C</^(a+b?)+c$/>
+that would let the first C<a> bypass the check for a final C<c>. When
+the fixed word lies inside two unbounded repeats, the planner can drop
+the fixed check and keep the required tail. This avoids trying different
+partitions of the run when the tail is absent. The program still has
+both loops. Build with C<-DIIREX_OPTIMIZE_REPEAT_TAIL=0> to compare
+the checks without this preference.
+
+=head3 Text shared by alternatives
+
+Different arms can require the same text without sharing a node.
+When the arms have a common fixed width, the planner can compare
+their characters column by column. A variable prefix makes the
+columns disagree even when the words match.
+
+    (?: [ab]{1,2} XYZ [cd] | [ef]{3,4} XYZ [gh] )  /x
+
+    arm     required word    possible offsets
+     1           XYZ             1..2
+     2           XYZ             3..4
+    both         XYZ             1..4
+
+C<S_iirex_shared_literals> keeps up to eight distinct exact literals
+from the first arm. Each subsequent arm removes any candidate it
+does not require. For a surviving word, one mandatory occurrence per
+arm is enough. Its earliest and latest possible positions widen the
+search window. The window may include impossible positions, but the
+matcher still verifies the whole pattern at each candidate start.
+
+The end of the search window needs a separate bound. In
+C<< (?>[xy]a)b|b+[bc] >>, the second arm can start the required
+C<b> at offset zero. Subtracting that offset and the word length
+from the pattern's minimum length of two would imply that at least
+one character must follow the word. But the first arm can match
+C<xab>, with its only C<b> at the end.
+
+For each arm the minimum length of the pattern is at most the sum
+of that arm's minimum prefix, the word length and its minimum suffix.
+Subtract the largest of the minimum prefixes and the word length to
+get a lower bound on every suffix. Use zero if the result is negative.
+This gives C<end_shift>, the number of characters the search can
+leave out at the end of the subject.
+
+Use C<-DIIREX_OPTIMIZE_SHARED_LITERALS=0> to disable this search for
+interior words. C<OPTIMISE> identifies the choice that supplied the
+check with C<shared by all arms>.
+
+The alternative analysis describes ordered arms before choosing ordinary
+branches, a single word, a class, a word trie, or a jump trie. Preserve
+arm order and where each word continues. C<(*THEN)> can depend on the
+branch structure itself. If the emitter replaces several prefixes with a
+trie, the chosen continuations still refer to the instructions for their
+respective arms.
+
+A plain group can hide a trie word. In C<(?i)a|(?:b)> the C<b> is
+the only word of its immediate group, but the outer choice needs its
+text to build the trie. Follow single-arm groups out to the enclosing
+choice before replacing a folded letter with a masked class.
+
+=head2 Choosing a start class
+
+If a match must start with a particular class, C<S_iirex_start_class>
+can select a node whose instruction the executor can reuse. This works
+even for a property such as C<\p{IsLater}> whose definition is only
+available at match time.
+
+The planner names a tree node. The emitter records where its
+instruction landed in the program. For C<cat|dog>, C<OPTIMISE>
+prints C<start class #0>. The choice at the root of the tree supplies
+the trie. Since zero names a real node, the planner uses
+C<< tree->count >> for no node. In the program offset
+C<< tree->start_class_offset >> zero means there is
+no instruction to reuse. The installer can still build a filter from
+the set of possible initial characters.
+
+In C<_?[^\W_0-9]> the underscore is optional. Using the second class
+alone could skip the underscore and return a shorter match.
+C<S_iirex_collect_initials> builds a filter that admits either start.
+Under C</d> it must also admit both interpretations of the subject.
+For a positive class take the union of possible members. For an
+inverted class exclude only characters that belong to the inner set
+in both encodings. The original nodes make the final decision.
+
+Consider a sequence of optional characters in descending order,
+C<\x{1006}?\x{1004}?\x{1002}?...>. Each new range goes at the front
+of the list. Inserting a thousand such ranges one at a time moves the
+first range almost a thousand times. For patterns with at least 64
+literal nodes, the collector saves plain literal starts as code points.
+C<S_iirex_merge_initials> puts them in ascending order and walks them
+alongside the union of the character classes. When it copies a range,
+it skips all the points in that range. For example, thousands of
+optional letters before C<\w> need no separate list of letter ranges.
+
+The classes themselves can also contribute many disjoint ranges.
+C<S_iirex_add_initials> starts a
+fresh list when the current batch spans more than 256 ranges and it
+has examined at least 64 items. It merges pairs of batches, then pairs
+of those results, and so on. Each range participates in at most one
+merge per level. This keeps the complete start filter even for a
+pattern with thousands of distinct starting characters.
+
+The cost of trying a match matters as well as the number of characters
+the filter can rule out. For example, C<\w> admits enough characters
+that C<S_is_ssc_worth_it> usually declines to install a synthetic
+start class containing it. But with a long chain of optional letters
+before C<\w>, a failed attempt at an exclamation mark has to test every
+letter. C<S_iirex_costly_start> keeps the filter if it can reject at
+least one byte and the match begins with at least 32 optional literals
+or character classes. The count can start inside a required group
+such as the wrapper around a C<qrstr> fragment. An alternative on the
+way in or a locale pattern rules out this extra check.
+
+=head2 Skipping starts inside a run
+
+Consider C<(\w+:)+> on C<abc!def:>. Once the attempt at C<a> fails,
+trying C<b> and C<c> would test the same places for the colon. The
+matcher can skip to the next run at C<d>. C<S_iirex_plan_runs> sets
+C<PREGf_SKIP> when the first unbounded character repeat permits this.
+
+For C<a*cd> the start class is C<[ac]>, since the star can match
+nothing. Skipping a whole run of that class would miss the second
+C<c> in C<accd>. Instead, a possessive star remembers where it
+stopped. Every start inside the run of C<a>s would reach the same
+position and try the same continuation. If that continuation fails,
+the search resumes at the end of the run. The first character there
+is still a candidate.
+
+The dump shows C<STARE<lt>possessiveE<gt>E<lt>skip-runE<gt>>. This works for
+both explicit and inferred possession. A repeated enclosing group
+could reach the star again later in the match, so the planner only
+looks through groups that run once. A pattern entered through
+C<(??{...})> cannot move the restart position of its caller.
+
+A match that starts before C<pos()> must pass through C<\G>. In
+C<\d+\Gabc> every successful path does so. The first digit in a run
+can reach the same C<pos()> as any later digit, so a failed run need
+only be tried once. With C<\d+\G?abc> a start at or beyond C<pos()>
+can bypass the anchor where an earlier start cannot. The compiler
+keeps those starts. This rule applies to the start class only.
+
+An exact byte under C</l> still compares literally. In
+C<x+(?:foo|bar)> the matcher can skip a failed run of C<x>s under
+that modifier too. The compiler can also join the three pieces of
+C<x[a]y> into one C<EXACTL> and let the substring check establish
+the whole match. For UTF-8 patterns it keeps the original C<EXACTL>
+boundaries because the matcher checks the first character of each
+instruction for wide-character locale warnings.
+
+The outer repeat matters only in its first iteration. If a later
+start could match, the first iteration could absorb the extra word
+characters and still finish at the same colon. All later iterations
+could proceed unchanged. The group must be mandatory and have one
+arm, so every path starts with the run. A backreference could observe
+the longer capture, and a possessive group could prevent backtracking,
+so both block the shortcut.
+
+=head2 Skipping starts after a leading dot repeat
+
+Suppose C<.{2,}foo> matches at position 5 and the current search
+starts at position 3 on the same line. The dot repeat can consume
+the two extra characters and still reach the same C<foo>. Its minimum
+is still satisfied and it has no upper bound. This works even for a
+lazy repeat, which can try shorter matches first. A bounded repeat
+could run out of room for the extra characters.
+
+C<S_iirex_plan_runs> uses the implicit anchor of C<.*> for these
+prefixes. The matcher tries the current start and then each new line.
+Under C</s> it need only try the current start. A backreference can
+observe the extra text captured by C<(.+)>, and a verb can stop the
+search before it reaches the next line, so either blocks this shortcut.
+
+=head2 Text before an end anchor
+
+C<\z> requires the absolute end of the subject. C<\Z> and ordinary
+C<$> also allow the position before a final newline. Under C</m>,
+C<$> can match before any newline. A tail check must respect the
+anchor's rules.
+
+For C<[a-z]+[0-9]$> there is no literal to search for. The last
+character must be a digit, or a newline immediately after a digit.
+If neither position works, the executor can reject the subject before
+looking for a start. It tests the newline itself first because a
+class such as C<[x\n]> can consume it. A successful test leaves the
+normal search to find the leftmost match.
+
+The C<endclass> entry in the dump names the class and its anchor.
+The planner looks for a mandatory class and anchor at the end of a
+single top-level sequence. The emitter saves the program offset of
+a range, mask, ASCII POSIX class or plain bitmap in C<regendclass>.
+The high bit distinguishes C<SEOL> from C<EOS>. If the offset does
+not fit, or a candidate character takes several UTF-8 bytes, the
+ordinary search handles the match.
+
+=head2 Arms that meet the ends of the subject
+
+In C<^\s+|\s+$> the first arm can match only at the start of the
+subject and the second only where the last run of spaces begins. The
+start class is every space, so the executor would otherwise try each
+run of spaces on the way.
+
+C<S_iirex_plan_tail> looks at the top-level arms. A head arm opens
+with C<\A>. A tail arm ends with C<\z>, C<\Z> or a C<$> outside C</m>,
+and before that anchor has text of bounded width, except that the
+item next to the anchor can repeat a class or exact character without
+limit. If every arm is one or the other, the plan records the test for
+that run and the most characters a tail arm can take before it. One
+test is kept, so only one arm can have such a run. An arm without a run
+counts its whole width.
+
+When the tail plan only bounds the search, the executor steps back
+from the end over the run, and then over that many characters, to the
+floor. No tail arm can start before it. The executor tries the first
+position if there is a head arm, then searches from the floor.
+For C<$> and C<\Z> the run can also
+end before a final newline. That run is measured only when the one
+ending at the very end is empty, since otherwise the longer run
+contains it. The preliminary scan of an exact run is bounded. The
+matcher uses its ordinary starting position when a run reaches the
+scan limit or its literal needs conversion to the subject encoding.
+
+For a standalone greedy C<\s> or C<\d> run followed by an end anchor,
+the reverse scan can supply both match offsets. The same applies to a
+two-arm trim such as C<^\s+|\s+$>, with the leading arm first and the
+same greedy run of one or more characters at both ends. At the start
+of the subject the executor tries the first position before scanning
+backward. This gives the leading arm its usual priority and avoids
+scanning the suffix when the leading arm matches.
+
+The C<tail> entry in the dump shows the record. The floor is not
+planned for a pattern with C<\G>, a verb, a code block or recursion,
+or when the run needs locale matching. The C<complete> flag in the
+dump marks a reverse scan that can supply the match. Execution
+tracing uses the ordinary matcher so it can show each regop visited.
+
+When the tail arms do not fit that description, C<S_iirex_plan_tail_row>
+tries to lay them out as a row. This covers a tail with more than one
+run, as in C<\d+\.\d+$> or C<\w+\s*$>, with an optional or repeated
+group, as in C<([\w:]+::)?(\w+)$>, and with a choice. A position in the
+row is one character that an arm consumes: a character of an exact
+literal, or a class. For each position the row records which positions
+can consume the character before it, and it records which positions can
+begin an arm and which can end one, separately for C<\z> and for C<$>
+or C<\Z>. All the tail arms share one row of at most one position fewer
+than a C<UV> has bits.
+
+C<S_tail_row_floor> reads the subject backwards from the end and, for
+C<$> and C<\Z>, from before a final newline as well. It keeps the set of
+positions that may take the next character to the left. That starts as
+the positions that can end an arm, and after each character becomes
+every position that can precede one that took it. So all the ways of
+dividing the text among the positions are followed together. An arm can
+start wherever a position that can begin one takes a character, and the
+floor is the leftmost such place. The reading stops when no position
+takes the character. If no start was found, only a head arm can match.
+What each position accepts is asked of the class the matcher itself
+uses, once for each one-byte character and each time for a longer one.
+
+The row decides nothing that can be observed. The attempt that starts
+at the floor chooses the arm and sets the captures. For that reason the
+row is allowed to accept more than the arms do, and never less: a floor
+that is too early costs time, and one that is too late would lose a
+match. A count keeps only whether the item can be absent and whether it
+can repeat, so C<a{2,3}> is read as C<a+>, and a lazy or possessive
+quantifier is read as a greedy one.
+
+There is no row when a tail arm holds anything else: a folded literal, a
+class with a fold of several characters, a reference, an assertion, an
+atomic group, a class that needs the locale, a property defined at run
+time, or a property that warns about code points above Unicode. A
+repeated C<.> is refused too. It reaches back to the start of the line,
+so the floor would be found there after the whole line had been read.
+The dump shows C<row> and the number of positions.
+
+A subject that is one long run is read twice, once by the row and once
+by the match. A UTF-8 subject costs more there, since each longer
+character is tested again for every position that may take it.
+
+C<S_iirex_mark_tails> finds the anchor across group
+boundaries. In C<^(a(b))(c)$> the C<c> closes a capture, and in C<a($)>
+the anchor opens one. Only groups that match exactly once and have a
+single arm are crossed, so the literal is still the last text before
+the anchor on the only path.
+
+A group that can repeat is crossed too, provided it matches at least
+once. In C<x(?:ab)+$> only the last copy of C<ab> meets the anchor, so
+the mark cannot go on a check at a fixed offset, which describes the
+first copy. The planner puts it on the floating check instead, when
+that check is the minimum number of copies of the one literal the group
+ends with and nothing bounds how far it can float. In C<(?:a?b)+$>
+the first C<b> has only two possible offsets, 0 and 1. The last C<b>
+has no upper bound on its offset. Recording that distinction lets the
+matcher reject a subject ending in C<c> before it tries the loop.
+
+To place the last copy, subtract the check's length from the minimum
+offset of the anchor. In C<(?:a?b)+$> a single C<b> can match, so the
+minimum offset of that last C<b> is zero. It is three in
+C<ab(?:a*b){2,}$>. Use the anchor's position because some text may
+match after it. In C<b+\Z\s+> the final newline can be part of the
+match. Where only a fixed check exists, as in C<a+$>, the same text
+is added as the floating check.
+
+Compile with C<-DIIREX_OPTIMIZE_GROUP_TAIL=0> to stay within the
+literal's sequence.
+
+=head2 Required text in a called group
+
+A call counts as if the group stood in its place. In
+C<\A(?:a|aa)*(?1)(?(DEFINE)([^z]c))> every match needs a C<c>, and
+without one the matcher need not try all the ways through the loop.
+C<S_iirex_called_text> scans each called group once for the longest text
+that every way through it has, with its offsets from the start of the
+group. A group then hands its text to each place that runs it, starting
+with the groups that call no others, so the work does not grow with the
+number of ways to a group.
+
+The scan of a group, and of the pattern in front of a call, ends at the
+first verb, or behind a call that can reach one, as an C<(*ACCEPT)> could
+leave the group before the text. No call supplies text in a pattern with a
+code block. The block has to run even if the match cannot succeed.
+
+For text at a call boundary, the planner finds what each group must begin
+and end with while treating every call as unknown. It substitutes those
+ends at calls once, so a call that leads back to its group can join text
+with its neighbours. It leaves out patterns with pending full folds, where
+a fold can cross the boundary, and patterns with late properties or effects.
+
+With C<\A> the matcher looks for no floating text if there is a fixed
+one, so then a call gives a fixed text only to a pattern without a
+floating one.
+
+=head2 Calls beside a fold
+
+Under C</ii> one character of the subject can match text of two pieces of
+the pattern. In C<(?ii)s(?1)(?(DEFINE)(s))> a sharp s matches the letter in
+front of the call and the one in the group. The matcher then has to carry
+the rest of a fold from one piece to the next, and the search plans less
+for such a pattern.
+
+C<S_iirex_find_pending_folds> asks if the letters on the two sides of an
+edge can meet in a fold. For a call it takes the letters that the called
+groups of the pattern can begin and end with, one set for all calls. So
+C<(?ii)[ac](?1)c(?(DEFINE)([^s]))> needs no such care: C<[^s]> can end with
+an C<f>, but no fold has a C<c> behind it. An C<(*ACCEPT)> can leave a group
+behind any of its letters, so with one a call can end with any letter.
+
+A recursion that takes no text dies with "Infinite recursion in regex", and
+half of a character can get to one. In
+C<(?ii)s(?1)(?(DEFINE)((?1)x|c))> a sharp s does: its first half matches
+the C<s>. Nothing could match the other half there, but the match has to die
+all the same. C<S_iirex_pending_dying_calls> finds such calls, and any letter
+can meet them.
+
+A pattern with a code block keeps the wider rule that any letter can meet a
+call, since a better plan could leave out a run of the block.
+
+=head2 Required text beside folds over pieces
+
+If a character can match text of two pieces, no text has a known place: in
+C<\A(?ii:(?:s|ss)*)[^z]c> a sharp s takes two of the letters in front of the
+C<c>. Nor is it known how many characters come behind it. But the matcher
+lets no text without C</ii> begin or end inside a character, so the C<c> has
+to be in the subject.
+
+C<S_iirex_plan_pending_text> collects the texts of the pattern in the same
+way as for other patterns, and forgets their places. Of a folded literal it
+takes the characters that are in no fold, such as the C<11> in
+C<(?ii:s11t)>. The longest one becomes the floating text, with an offset
+from zero to infinity. The matcher then gives up if it is missing, and does
+not try a start behind its last place. Of two with the same length it is the
+later one, as in C<(?ii:s[st])(?:a|aa)+[^z]c>: a run of C<a> has the text of
+the loop.
+
+The least length of such a pattern counts three letters as one character.
+It is raised to the length of the text, or C<S_iirex_install_search> would
+find no room for it.
+
+=head2 Required text before a verb
+
+A backtracking verb makes a failed attempt matter. C<(*COMMIT)> ends
+the search and C<(*SKIP)> moves it, so the planner may not skip a start
+position at which one of them would have fired. Text that every path
+matches before it reaches any verb is safe to require. Where that text
+is absent no verb is reached, and the attempt fails with no effect on
+later ones. With a verb in the pattern, C<S_iirex_edge_runs> therefore
+offers only the opening text of the whole pattern, so
+C<A(*PRUNE)B|A(*PRUNE)C> requires C<A> at the start. Any child that is
+not plain text, including a verb, ends the opening text of its
+sequence.
+
+A floating check is as safe as a fixed one, beside C<(*SKIP)> too. The
+matcher backs up from where it finds the word to the earliest start that
+could reach it, but never to a start before the one a C<(*SKIP)> asked
+for. C<.?a(*SKIP)b> on C<aaabc> therefore retries at 2 and not at 1.
+
+A lookaround consumes nothing and is normally stepped over, so that
+C<(?=a)abc> opens with C<abc>. One that holds a verb is different:
+its body runs before the text after it. In C<(?=a(*COMMIT)b)abc> a
+start at C<ax> reaches the verb although C<abc> is not there, so the
+lookaround ends the opening text and the pattern gets no check. The
+same holds for a lookaround with a call or a pattern built at run
+time in it, either of which might reach a verb. C<(*ACCEPT)> and
+C<(*FAIL)> can neither step past the text that follows nor stop later
+starts, so C<(?=a(*ACCEPT)b)abc> still requires C<abc>. That holds
+for a labelled C<(*ACCEPT)> too, whose label is reported only when
+the match succeeds. The label of a C<(*FAIL)> goes to C<$REGERROR>
+when the match fails, so a lookaround holding one ends the opening
+text.
+
+The required-literal scan can also pass an unlabelled C<(*ACCEPT)>
+inside a lookbehind and find text after an optional backreference,
+as in C<(?<=((*ACCEPT))X)\1?Y>. It checks the preceding parts from
+the start of the pattern. A runtime property can report an error
+before the literal is tested, so the scan stops at such a class.
+
+The start class follows the same rule. It may skip a start only if
+nothing with an effect of its own would have run there, and a verb, a
+code block or a call behind the first character runs only once that
+character has matched. C<A(*:x)B|C(*COMMIT)D> therefore gets a class
+for C<A> and C<C>. C<S_iirex_acts_at_start> finds the patterns in
+which one of them can run before anything is consumed, as in
+C<(*COMMIT)a>, C<a?(*PRUNE)b> or C<(?=[ax](*COMMIT))abc>, and those
+get no class. It follows a call at the start into the group the call
+names, so C<(?(DEFINE)(a(*COMMIT)))(?1)b> is known to need its C<a>
+before the verb.
+
+=head2 Required text of a backreference
+
+C<(ab)?\1[^z]c> needs C<ab>, since C<\1> can only match if the group did.
+But a loop in front can have read that C<ab> just before, so to find it says
+little. In C<\A(?:(ab)|abab)*\1[^z]c> on a run of C<ab> it is always there,
+and the matcher tries all ways through the loop, while the missing C<c> would
+have ended the search at once.
+
+So C<S_iirex_word_runs> goes over the pattern twice. The first time a
+backreference has no text. The second time only text that has some of a
+backreference in it is offered, and C<S_iirex_save_referred> takes it only
+where it hides nothing: if it has the text in it that is there already, as in
+C<(ab)\1c>, or if the place is free or has a text that says nothing. The text
+of a call comes before it too.
+
+=head2 Required text behind a returned pattern
+
+The pattern that a C<(??{ })> or a C<(**{ })> returns is not known when the
+plan is made. It can match any length, and it can have a verb. The text
+behind the block is still in every match, so if there is no C<xyz> in the
+rest of the subject, C<a+(??{ f() })xyz> can fail without a run of the block.
+
+With this text the search may only end. If it went on to a later start, it
+could pass over one at which the block returns a C<(*COMMIT)>, and then find
+a match that must not be found. C<(?=(??{ f() })c)c> on C<xc> is such a case,
+as the C<c> has a fixed place there. So C<S_iirex_text_behind_block> gives
+the greatest offset up, and all text behind a block is floating text. A text
+that is missing for one start is then missing for all later ones too. The
+least length works in the same way, with nothing counted for the block. The
+start class still ends at the block.
+
+=head2 Testing the next character at a call
+
+In a grammar most calls such as C<(?1)> fail on the next character, and each
+one saves the captures and makes a frame first. C<S_iirex_plan_call_tests>
+finds out for each called group with which next characters it can do
+anything. The emitter puts the number of that set in the C<GOSUB>, and the
+matcher fails there if the next character is not in it. The dump shows
+
+    call 1 'list' only at [(], end
+
+for a group that needs a parenthesis or the end of the subject. A group
+without a line is always called. The ASCII characters are kept apart, and
+all others are one entry, so the same test serves bytes and UTF-8.
+
+The start class of a search cannot be used for this. It needs text in each
+match, and it gives up at a condition, a recursion or too many nested
+calls. Here each node has three sets instead. C<take> has the next
+characters with which it can take text, and C<pass> those with which it can
+match without. For a sequence these are followed from child to child, for
+those characters only with which the children before can take nothing.
+
+The third set, C<acts>, has the characters with which leaving out the call
+could be noticed though it fails. A code block can run, a verb can cut or
+leave its name, a class can warn or die. A group that reaches itself at the
+same place must die with "Infinite recursion", so where the analysis comes
+back to a group that it is still in, that counts as well. A lookaround can
+do all this behind the first character that it takes, so there everything in
+it counts, by way of calls too. C<S_iirex_loud_nodes> finds these. In
+
+    (?(DEFINE)(b(?1)?|(?1)c))(?:(?1)|a)
+
+the call dies on C<a>, so there is no test.
+
+A call to C<(?:[ \t\n]|#.*)*> often stands where there is no space and no comment.
+It can then only match the empty string, and there is no need to go to the
+group for that. The set C<once> has the next characters with which this is
+certain, and the matcher goes on behind the call. The dump shows them after
+the others:
+
+    call 2 'space' only at [\t\n #]; empty at [...], end
+
+There must be one way only to match the empty string. C<(a?|b?)> has two, and
+after a failure the text that follows is tried again for the second. A code
+block there would show the difference. A C<\b>, a lookbehind and the like
+depend on more than the next character, so they are in the way as well. What
+the group captures needs no attention, since a call puts the captures back
+when it returns.
+
+Only a call is tested. A group that is reached where it is written runs as
+before, and a call within the fold of a character has no next character to
+look at. A set that lacks a character loses matches. To check the sets,
+build with C<-DDEBUGGING -Accflags=-DCHECK_CALL_TESTS=1>. That perl makes
+all calls. It dies if one that a test refuses returns, if one that is
+skipped does not return just once and where it began, or if either does
+something that can be noticed.
+
+=head2 Emitting the program
+
+C<S_iirex_emit> returns two offsets for a fragment. One is its entry
+point. The other names the regnode whose outgoing link still needs a
+destination. For C<STAR> the link is on the loop instruction, even
+though the operand follows it in memory. Allocating program space can
+move the buffer, so keep offsets across emission.
+C<S_iirex_emit_program> fixes call jumps after layout.
+C<S_iirex_install_search> publishes the substring and start class checks
+once the regexp has its substring slots.
+
+An unbounded C<CURLYX> loop can have a C<WHILEM> slot for remembering that
+a match failed at a particular input position. The emitter checks the
+whole pattern for operations that can distinguish visits to that position,
+such as a backreference or a code block. It then checks the loop's
+ancestors: an enclosing loop must have fixed remaining bounds after its
+first turn, so that the count cannot make two visits differ.
+C<((?>b)|ab)+c> gets a slot, and C<(?:(a|ab)+b){2,5}c> does not.
+
+The walk up the ancestors stops at a lookahead, an atomic group or a
+possessive repeat. The slot records failures only, and what runs after the
+loop inside one of these ends where the construct ends, so whether it
+fails from a given position depends on nothing further out. In
+C<^(a*?)(?!(aa|aaaa)*$)> the lookahead is tried after each C<a>, and
+without the slot its loop tries every way of splitting the rest of the run
+each time. A lookbehind is the exception, since its body has to end where
+the lookbehind stands.
+
+C<< (?>A){2,5} >> commits each C<A> before it counts, so a loop in C<A>
+gets a slot whatever the bounds. C<(?:A){2,5}+> commits after counting,
+and its bounds have to pass the test first. The possessive loop itself
+gets no slot: it ends in C<SUCCEED> whichever way its C<WHILEM> goes, so
+it has no failures to record. In C<(?:\d++,)+\s> the outer loop can
+remember where the suffix failed whether the second C<+> came from the
+source or from the optimizer.
+
+=head1 DEBUGGING
+
+Use C<CURSOR> to find the last token the parser reached before an error.
+For an unexpected match, follow a reference from C<PARSE> through the
+rewrite map and compare the resulting plan with the program in C<DUMP>.
+For a slow search, start with the widths, start class and substring
+checks in C<OPTIMISE>.
+
+    CURSOR             Input window and parser actions
+    PARSE              Bound AST before literal joining
+    DUMP_PRE_OPTIMIZE  Same tree at the optimization boundary
+    OPTIMISE           Rewritten quantifiers and search plan
+    OPTIMISEM          Rewrite reasons, node mappings and widths
+    TEST               First and last character summaries for the root
+    DEPARSE            Pattern text from the rewritten tree
+    PRETTY             Indented alternatives inside an extended-mode group
+    TRIEC              Trie construction
+    DUMP               Final regnodes and search information
+
+C<use re Debug =E<gt> qw(DEPARSE)> shows structural changes independently
+of C<OPTIMISE>. Look for C<Deparsed:> or C<Deparse unavailable:> in the
+trace. See L<re/DEPARSE> for the output format.
+
+=head2 Printing a rewritten pattern
+
+C<OPTIMISE>, C<DEPARSE> and C<PRETTY> share a printer. It runs after the
+rewriter has changed the child links and before it rebuilds the
+preorder index. At that point the links give the surviving atoms
+and their repeat bounds, while the old index still gives the source
+spans of the groups they replaced. This lets the printer keep a
+modifier scope even when the group no longer needs a regnode.
+
+If the class pass removed arms, it has already rebuilt the index.
+Parse IDs still order the surviving nodes, but a node's slot in this
+index can differ from its parse ID. The printer follows slots for
+subtree bounds and prints each new class from its set of code points.
+
+For example, C<a(?:b)c(?:x{2}){3}> becomes C<abcx{6}>. The printer
+can read C<abc> from the joined literal when it accounts for complete
+source tokens. For partial joins and folds it keeps their spelling.
+The parser marks ignored whitespace and comments so the printer can
+omit them without guessing whether a hash starts a comment. A comment
+can explain a distinction that a rewrite has removed.
+
+The parser also marks bare numeric escapes. C<\12> can mean either
+the twelfth capture or an octal character, depending on how many
+captures precede it. The printer writes C<\g{12}> or C<\o{12}>
+accordingly. A digit exposed by removing a comment cannot become
+part of the number. For example, C<(a)\1(?#gap)2> becomes
+C<(a)\g{1}2>. A relative reference keeps its sign and distance.
+For a short hexadecimal escape the printer uses two digits in a
+byte pattern and braces in a UTF-8 pattern. For example, C<\xF>
+becomes C<\x0F> or C<\x{F}>. Both forms leave a following hex digit
+outside the escape.
+
+C<iirex_deparse_node> walks the tree. C<iirex_deparse_span> handles
+source text between tokens, including bare flag changes. C<PRETTY>
+wraps the result in C<(?x:...)> or keeps an outer C</xx> with
+C<(?xx:...)> so class whitespace retains its meaning. The parser
+marks literal whitespace, hashes and modifier changes in the source.
+C<PRETTY> can then turn C<(?-x:a b#)> into C<(?x: a [ ] b [#] )>.
+Even inside an outer C</xx> the inner C</x> makes the space in
+C<[ ]> significant. In a scope that retains C</xx>, use C<[\ ]>
+and C<[\#]> for escaped spaces and hashes.
+
+A literal opening brace needs protection in both displays. Removing
+the comment from C<a{(?#gap)2}> would otherwise turn literal text
+into a quantifier. The atom reader marks that brace so the printer
+can write C<[{]>. Embedded Perl keeps its original text, including
+comments and indentation.
+
+The display precedes search planning and trie selection. It cannot
+recreate external flags or the lexical environment of embedded Perl.
+
+L<re/re::optimize($pattern)> uses the copy of the compiler in F<ext/re>.
+It supplies a string directly to the parser, with no Perl code blocks.
+The caller owns the output scalar. The printer fills it while both
+views of the tree are available, even if the optimizer made no changes.
+The compiler releases the temporary capture and parser state on scope
+exit. It never needs a program buffer, search plan or executable regex
+for the result.
+
+The encoding of the returned scalar can affect a later match. In
+C<(?!\x{100})\s> under C</d>, the wide escape makes C<\s> use Unicode
+rules even on a byte subject. Removing the assertion leaves only
+C<\s>. To preserve those rules, C<re::optimize> upgrades the result
+to UTF-8 when the parser promoted a byte pattern. Under C<use bytes>
+that would change the octets seen by the next compiler. In that case
+C<re::optimize> prints the promoted pattern before rewriting it.
+Even combining C<\p{ASCII}|a> into a byte range could otherwise lose
+the property that made a later C<\s> use Unicode rules.
+
+Under C<use bytes> the printer also needs to keep alternatives such
+as C<\p{Lu}|x> intact even with an explicit C</u>. The property is
+legal, but spelling out its members in a bracketed class would use
+wide escapes that the next compiler rejects. Neither restriction
+applies when compiling directly to regnodes.
+
+=head1 TESTING
+
+On a build with C<re> as a dynamic extension, run the regex tests with
+each compiler selected at startup.
+
+    PERL_IIREX=0 make test_reonly
+    PERL_IIREX=1 make test_reonly
+
+These pairs of tests select their own compiler regardless of the
+setting above. Run either column independently from F<t/>.
+
+    Existing compiler     iirex                      Shared driver
+    re/regexp.t           re/iirex_regexp.t          re/regexp.pl
+    re/opt.t              re/iirex_opt.t             re/opt.pl
+    re/stclass_match.t    re/iirex_stclass_match.t   re/stclass_match.pl
+
+Both regexp tests check the expected results in F<t/re/re_tests>.
+The optimization tests share cases. Where search plans differ, the
+iiRex entry point supplies its own expectations. Variants such as
+F<t/re/regexp_qr.t> exercise the compiler selected at startup.
+
+The threaded tests also come in pairs. For example, F<t/re/pat_thr.t>
+and F<t/re/iirex_pat_thr.t> both use F<t/thread_it.pl> to run the
+tests from F<t/re/pat.t> in a new interpreter thread. Run just the
+iiRex threaded tests from F<t/> with
+
+    ./perl -I../lib harness re/iirex_*thr*.t
+
+F<t/re/regexp_qr_embed_thr.t> and F<t/re/iirex_regexp_qr_embed_thr.t>
+go the other way. A worker compiles a pattern and returns it to the
+parent, which embeds it in another match. The driver checks the
+compiler in the worker and again after the parent joins it.
+
+F<t/re/iirex_engine.t> checks selection and lexical debugging. For a
+repeat change, F<t/re/iirex_rewrite.t> checks the transformation,
+F<t/re/iirex_search.t> checks the resulting search, and
+F<t/re/iirex_match.t> exercises match spans and captures.
+F<t/re/iirex_compare.t> uses separate processes to compare the existing
+regexp test driver's results, capture offsets, and named buffers.
+F<t/re/iirex_roundtrip.t> recompiles both printer outputs with the
+original external modifiers. It compares match and capture offsets
+on the original and upgraded subjects. A passing case establishes
+agreement on those subjects. It cannot prove a rewrite correct for
+every possible continuation.
+
+For changes to lexical debugging, include F<ext/re/t/lexical_debug.t>
+and F<t/op/split.t> in a build with C<re> linked statically.
+
+=head2 Testing a search check
+
+A search check can change without changing the printed pattern.
+To see the plan and the final program for the example in
+L</How two checks can share text>, run these commands from the
+build directory.
+
+    PERL_IIREX=1 ./perl -Ilib -Mre=Debug,OPTIMISE,OPTIMISEM,DUMP \
+        -e 'qr/a(b){2,3}c/'
+    PERL_IIREX=0 ./perl -Ilib -Mre=Debug,DUMP -e 'qr/a(b){2,3}c/'
+
+Start with C<OPTIMISE> to see which words the planner selected.
+C<OPTIMISEM> adds the widths of individual nodes before repetition.
+Compare the two C<DUMP> summaries. Here both compilers choose the
+same substrings. The instruction offsets can differ.
+
+To test a check directly, inspect the compiled regexp with
+L<re/optimization($ref)>. C<optimize> stops at the rewritten text.
+C<optimization> reports what the executor received.
+
+    use re qw(iirex optimization);
+    my $rx = qr/a(b){2,3}c/;
+    my $p = optimization($rx);
+    print "$p->{anchored} $p->{floating}\n";    # abb bbc
+
+If a proposed check is missing, follow its word from the tree to
+C<S_iirex_install_search>. Did an earlier rewrite change the node?
+Did C<S_iirex_search_prefix> stop the scan? Did a longer word win
+the slot? The installer also skips a check if its minimum offset and
+length together exceed the minimum match length.
+
+To isolate a decision, rebuild both copies of the compiler with the
+relevant macro set to zero, for example C<-DIIREX_OPTIMIZE_EDGE_WORDS=0>.
+These switches cover the passes in F<regcomp_iirex_search.inc>.
+
+    Macro                              Step disabled
+    IIREX_OPTIMIZE_EDGE_WORDS          Joining text across body edges
+    IIREX_OPTIMIZE_SHARED_LITERALS     Finding words in unaligned arms
+    IIREX_OPTIMIZE_GROUP_TAIL          Following anchors across groups
+    IIREX_OPTIMIZE_REPEAT_TAIL         Dropping a check in nested loops
+
+Another pass may still find the same word. Check the resulting plan
+before drawing conclusions about the cost of a particular check.
+
+Finally, test matches independently of the plan. Try the shortest
+subject, both ends of a bounded search window, and positions just
+outside it. For C<a(b){2,3}c>, try C<abc>, C<abbc>, C<abbbc> and
+C<abbbbc>. Compare the spans of captures as well as the match.
+In C<abbbc> the last C<b> supplies C<$1>. Capturing either earlier
+C<b> would give the same string at a different position.
+
+=head1 WHERE THE PASSES LIVE
+
+Start with C<Perl_re_op_compile> in F<regcomp.c>. It assembles the
+pattern, checks the regexp cache, and initializes the compiled regexp.
+Both compiler paths share this entry point, character class scanning,
+and finalization. F<regcomp_class.inc> selects the representation of a
+resolved class, such as a literal, a specialized test, or C<ANYOF>.
+
+The indentation below shows textual inclusion. The three top-level C
+files compile separately.
+
+    regcomp.c
+        regcomp_class.inc
+        regcomp_iirex.inc
+            regcomp_iirex_parse.inc
+            regcomp_iirex_emit.inc
+
+    regcomp_iirex_rewrite.c
+        regcomp_iirex_edges.inc
+        regcomp_iirex_fold.inc
+
+    regcomp_iirex_analyze.c
+        regcomp_iirex_search.inc
+
+The driver in F<regcomp_iirex.inc> can use the private scanner and
+emission routines in F<regcomp.c>. Its C<S_iirex_compile_tree> binds
+references and normalizes literals before it calls C<Perl_iirex_rewrite>
+and C<Perl_iirex_analyze>. It then emits the program. The common path
+installs the search plan and finishes the regexp. iiRex skips
+C<study_chunk> because its own passes have made the planning decisions
+and linked the program.
+
+F<regcomp_iirex.h> defines the private data structures.
+F<regcomp_iirex_inline.h> contains arena helpers and tree queries shared
+across passes.
+The tree hangs off C<RExC_state_t>, which F<regcomp_internal.h> defines
+along with the class scanner's C<resolved_regclass> result.
+
+=head1 BUILDING BOTH COPIES
+
+Each compiler has its own C<regexp_engine> structure, C<PL_core_reg_engine>
+and C<PL_iirex_reg_engine>, which differ only in the function that starts
+a compilation and in the C<REGEXP_ENGINEf_IIREX> flag. The flag tells
+C<Perl_re_op_compile> which compiler to run. F<ext/re/re.xs> holds a matching
+pair of debugging engines.
+
+F<perl.c> selects the default engine during interpreter construction.
+The environment variable C<PERL_IIREX> uses Perl string truth. Unset,
+empty, and C<0> select the existing compiler. Other strings, including
+C<00> and C<false>, select iiRex. Changing the
+variable after startup leaves the choice unchanged. C<miniperl> always
+uses the existing compiler. C<use re q{iirex}> and C<no re q{iirex}>
+choose a compiler for a lexical scope by setting C<$^H{regcomp}>, which
+C<Perl_current_re_engine> reads. C<use re q{debug}> installs the debugging
+engine of the compiler that the scope has selected. See
+L<perlrun/PERL_IIREX> and L<re/'iirex' mode>.
+
+iiRex never retries a pattern with the existing compiler. For
+example, it rejects a pattern with more than 65,536 embedded code
+blocks. To try the existing compiler, use C<no re q{iirex}> or start
+a new process with C<PERL_IIREX=0>.
+
+F<ext/re/Makefile.PL> copies the regex sources for lexical debugging.
+For example, F<regcomp_iirex_rewrite.c> becomes
+F<ext/re/re_comp_iirex_rewrite.c>. The copied units include F<ext/re/re_top.h>
+before the Perl headers. The extension can enable C<DEBUGGING> even when
+the core build leaves it off, so private node and tree types can have
+different layouts in the two copies. The names in F<ext/re/re_top.h>
+keep the calls within the correct copy, including in a static build. For
+example, C<iirex_rewrite(pRExC_state)> expands to
+C<Perl_iirex_rewrite(aTHX_ pRExC_state)>, then to C<my_iirex_rewrite> in
+the extension.
+
+For the three compiler units, F<perl.h> includes F<regcomp_iirex.h>
+before F<proto.h> so the generated prototypes can refer to private
+types. Add function declarations to F<embed.fnc>. Use C<Qp> for a pass
+called across translation units and add its rename to
+F<ext/re/re_top.h>. Use C<QS> for a static helper and C<Qi> for a static
+inline helper. Add C<T> if it takes no interpreter context. Guard the
+entry for the units that need it. Annotate pointers as C<NN> or
+C<NULLOK> and invoke the generated C<PERL_ARGS_ASSERT_> macro in the
+definition. For example, C<S_iirex_possessify_arm> takes a C<NULLOK>
+argument C<outside> because the outermost walk starts with no enclosing
+continuation. Use the short name at the call site and run
+C<make regen-headers> after changing F<embed.fnc>.
+
+The copied units read private headers and C<.inc> files from the core
+source directory. List each fragment as a dependency of the extension
+objects that use it. When adding a translation unit, update
+F<Makefile.SH>, the Windows and VMS makefiles, F<ext/re/Makefile.PL>,
+and F<MANIFEST>. When adding a tree transformation, check
+C<iirex_features>. A set flag requests a pass that may find candidates.
+A clear flag can prevent the pass from running.
+
+=head1 TODO
+
+=head2 Share facts between optimization passes
+
+Connect L</First and last characters> to width, position and required
+substring analysis. A continuation can leave its enclosing sequence
+through an alternative or a loop back edge. Track these paths before
+using a local answer beyond that sequence.
+
+Keep track of observable effects and whether different paths can reach
+the same endpoint. An unknown answer must leave the original program
+available. Give each optimization its own diagnostic and a way to
+disable it for comparison.
+
+=head2 Find required text across alternatives
+
+The planner now finds C<XYZ> in C<(?:[ab]+XYZ[cd]|[ef]+XYZ[gh])>.
+Look for useful parts of longer words too, as in C<[ab]+pXYZ|[ef]+qXYZ>.
+Consider how to propagate the result of a nested choice to its parent
+without repeatedly scanning the same subtree.
+
+=head2 Propagate character constraints
+
+L</Dropping a lookahead the next character implies> removes a
+lookahead that says nothing, and an arm of a choice that holds a
+contradiction such as C<(?![abc])[ab]>. A contradiction outside a
+choice, or in the last arm, stays: mark the group or the whole pattern
+as never matching. An arm with a capture in it also stays.
+Lookbehind against the preceding text, and a lookahead followed by an
+optional item, are also still to do.
+
+=head2 Reason about gaps in repeat lengths
+
+Beyond L</Fill gaps between fixed-size blocks>, track strides and
+residues where a pair of bounds
+loses information. Prove the order and multiplicity of retries as
+well as the set of possible lengths.
+
+=head2 Factor common suffixes of alternatives
+
+Investigate replacing C<(?:[a-f]XYZ|[d-z]XYZ)> with C<[a-z]XYZ>
+when the overlap cannot expose a second attempt. On C<dXYZ> both
+arms can succeed, so a continuation that counts retries can tell the
+difference. See L</Sharing a class before a word choice> for the
+related prefix transformation.
+
+=head2 Extend known backreference values to longer words
+
+In C<(foo|bar)\1> the reference consumes three characters and starts
+with C<f> or C<b>. In C<(foo)\1> it might even become a literal.
+Keep the capture. Check which physical buffers can supply a value
+and whether any path leaves the capture unset. Account for branch
+reset, calls, recursion and the folding rules at the reference.
+
+=head2 Reuse syntax trees for common fragments
+
+Consider two patterns that interpolate the same C<qr//> object. Measure
+how much compilation work we could save by retaining the fragment's
+syntax tree and what keeping it alive would cost after the arena goes
+away.
+
+A fragment such as C<< qr/(?<word>\w+)/ >> can follow different numbers
+of captures in its callers. A branch reset can also give two copies of
+the fragment the same logical capture number but different physical
+buffers. A reusable representation would need to separate syntax from
+the bindings and rewrite decisions for each occurrence.
+
+Start with repeated uses of one C<qr//> object. Check named and relative
+references, modifier scopes, encoding, diagnostic offsets and the
+lexical environment of embedded code. Equal pattern text alone does not
+establish that two fragments are interchangeable.
+
+=head2 Ideas that need executor support
+
+Keep these separate from rewrites that can use today's regnodes.
+
+=over 4
+
+=item * Test several possible required words in one scan
+
+In C<[ab]+XYZ|[cd]+PQR> no single word is required. A search for
+either word could reject a subject containing neither. Investigate
+reusing the trie scanner for words inside arms. A hit would identify
+a range of possible starts. The earliest hit need not identify the
+leftmost match, and arm priority still belongs to the program.
+
+=item * Retry only at feasible distances from the end
+
+For C<(?:ab)+[ab]{2,4}\z>, the suffix must begin within a small
+window. Consider passing bounds and a stride to a loop so it can
+skip impossible endpoints. Offsets must count characters on a UTF-8
+subject. Check which intervening effects would prohibit such a jump.
+
+=back
+
+=head1 SEE ALSO
+
+L<perlreguts>, L<perlreapi>, L<perlre>, L<re>
+
+=cut

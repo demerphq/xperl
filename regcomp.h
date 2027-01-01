@@ -1834,10 +1834,10 @@ EXTCONST regexp_engine PL_core_reg_engine = {
 /* The same matcher behind the experimental tree compiler. Both compilers
  * produce the same regnodes and capture layout. */
 #ifndef DOINIT
-EXTCONST regexp_engine PL_nurex_reg_engine;
+EXTCONST regexp_engine PL_iirex_reg_engine;
 #else /* DOINIT */
-EXTCONST regexp_engine PL_nurex_reg_engine = {
-        Perl_nurex_re_compile,
+EXTCONST regexp_engine PL_iirex_reg_engine = {
+        Perl_iirex_re_compile,
         Perl_regexec_flags,
         Perl_re_intuit_start,
         Perl_re_intuit_string,
@@ -1852,13 +1852,13 @@ EXTCONST regexp_engine PL_nurex_reg_engine = {
         Perl_regdupe_internal,
 #endif
         Perl_re_op_compile,
-        REGEXP_ENGINEf_NUREX|REGEXP_ENGINEf_PERL_PROGRAM
+        REGEXP_ENGINEf_IIREX|REGEXP_ENGINEf_PERL_PROGRAM
 };
 #endif /* DOINIT */
 
 /* The engine used where none is in scope */
-#define NUREX_DEFAULT_ENGINE                                                \
-    (PL_nurex_default ? &PL_nurex_reg_engine : &PL_core_reg_engine)
+#define IIREX_DEFAULT_ENGINE                                                \
+    (PL_iirex_default ? &PL_iirex_reg_engine : &PL_core_reg_engine)
 #endif /* PLUGGABLE_RE_EXTENSION */
 
 
@@ -1872,7 +1872,7 @@ END_EXTERN_C
  *   f - start-class data for regstclass optimization
  *   l - start op for literal (?{EVAL}) item
  *   L - start op for literal (?{EVAL}) item, with separate CV (qr//)
- *   m - SV with source ranges for the nurex debugger
+ *   m - SV with source ranges for the iirex debugger
  *   M - SV with rewrite flags and compact ranges, followed by three S entries
  *       with compact text, indented ranges and indented text
  *   r - pointer to an embedded code-containing qr, e.g. /ab$qr/

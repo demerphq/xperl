@@ -16,9 +16,9 @@
 
 START_EXTERN_C
 
-extern void my_nurex_optimize(pTHX_ SV *pattern, SV *output);
+extern void my_iirex_optimize(pTHX_ SV *pattern, SV *output);
 extern REGEXP*  my_re_compile (pTHX_ SV * const pattern, const U32 pm_flags);
-extern REGEXP*  my_nurex_re_compile (pTHX_ SV * const pattern, const U32 pm_flags);
+extern REGEXP*  my_iirex_re_compile (pTHX_ SV * const pattern, const U32 pm_flags);
 extern REGEXP*  my_re_op_compile (pTHX_ SV ** const patternp, int pat_count,
                     OP *expr, const regexp_engine* eng, REGEXP *volatile old_re,
                      bool *is_bare_re, U32 rx_flags, U32 pm_flags);
@@ -62,9 +62,9 @@ extern void     my_regprop(pTHX_
 );
 
 EXTERN_C const struct regexp_engine my_reg_engine;
-EXTERN_C const struct regexp_engine my_nurex_reg_engine;
+EXTERN_C const struct regexp_engine my_iirex_reg_engine;
 EXTERN_C const struct regexp_engine wild_reg_engine;
-EXTERN_C const struct regexp_engine wild_nurex_reg_engine;
+EXTERN_C const struct regexp_engine wild_iirex_reg_engine;
 
 END_EXTERN_C
 
@@ -117,17 +117,17 @@ const struct regexp_engine name = {                                         \
 }
 
 MY_ENGINE(my_reg_engine, my_re_compile, 0);
-MY_ENGINE(my_nurex_reg_engine, my_nurex_re_compile, REGEXP_ENGINEf_NUREX);
+MY_ENGINE(my_iirex_reg_engine, my_iirex_re_compile, REGEXP_ENGINEf_IIREX);
 WILD_ENGINE(wild_reg_engine, my_re_compile, 0);
-WILD_ENGINE(wild_nurex_reg_engine, my_nurex_re_compile, REGEXP_ENGINEf_NUREX);
+WILD_ENGINE(wild_iirex_reg_engine, my_iirex_re_compile, REGEXP_ENGINEf_IIREX);
 
 /* True for the engines supplied with perl, whose regexps this module
  * knows how to inspect. */
 #define KNOWN_ENGINE(engine)                                                \
-    (   (engine) == &my_reg_engine || (engine) == &my_nurex_reg_engine      \
-     || (engine) == &wild_reg_engine || (engine) == &wild_nurex_reg_engine  \
+    (   (engine) == &my_reg_engine || (engine) == &my_iirex_reg_engine      \
+     || (engine) == &wild_reg_engine || (engine) == &wild_iirex_reg_engine  \
      || (engine) == &PL_core_reg_engine                                     \
-     || (engine) == &PL_nurex_reg_engine)
+     || (engine) == &PL_iirex_reg_engine)
 
 #define newSVbool_(x) newSViv((x) ? 1 : 0)
 
@@ -141,7 +141,7 @@ _source_map(pattern)
         _pretty_info = 2
     PPCODE:
         REGEXP *rx = SvRX(pattern);
-        if (rx && RX_ENGINE(rx) == &my_nurex_reg_engine) {
+        if (rx && RX_ENGINE(rx) == &my_iirex_reg_engine) {
             const regexp_internal *ri = RXi_GET(ReANY(rx));
             const struct reg_data *data = ri ? ri->data : NULL;
             if (data) {
@@ -174,9 +174,9 @@ _record_state_name(state)
         XPUSHs(sv_2mortal(newSVpv(REGNODE_NAME(state), 0)));
 
 void
-_select(current, nurex, debug)
+_select(current, iirex, debug)
     SV *current
-    int nurex
+    int iirex
     int debug
     PPCODE:
         /* Return the engine for the scope after a change of compiler or
@@ -185,20 +185,20 @@ _select(current, nurex, debug)
          * the engine now in scope has. */
         const regexp_engine *engine = SvOK(current)
             ? INT2PTR(const regexp_engine *, SvIV(current)) : NULL;
-        const bool now_nurex = engine
-            ? cBOOL(engine->flags & REGEXP_ENGINEf_NUREX) : PL_nurex_default;
+        const bool now_iirex = engine
+            ? cBOOL(engine->flags & REGEXP_ENGINEf_IIREX) : PL_iirex_default;
         const bool now_debug = engine == &my_reg_engine
-                            || engine == &my_nurex_reg_engine;
-        const bool want_nurex = nurex < 0 ? now_nurex : cBOOL(nurex);
+                            || engine == &my_iirex_reg_engine;
+        const bool want_iirex = iirex < 0 ? now_iirex : cBOOL(iirex);
         const bool want_debug = debug < 0 ? now_debug : cBOOL(debug);
         if (want_debug) {
             PL_colorset = 0;        /* Allow reinspection of ENV. */
-            engine = want_nurex ? &my_nurex_reg_engine : &my_reg_engine;
+            engine = want_iirex ? &my_iirex_reg_engine : &my_reg_engine;
         }
-        else if (want_nurex == PL_nurex_default)
+        else if (want_iirex == PL_iirex_default)
             XSRETURN_UNDEF;
         else
-            engine = want_nurex ? &PL_nurex_reg_engine : &PL_core_reg_engine;
+            engine = want_iirex ? &PL_iirex_reg_engine : &PL_core_reg_engine;
         XPUSHs(sv_2mortal(newSViv(PTR2IV(engine))));
 
 void
@@ -209,7 +209,7 @@ optimize(pattern)
         SV *output = sv_newmortal();
         if (SvROK(input))
             croak("re::optimize expects a pattern string");
-        my_nurex_optimize(aTHX_ input, output);
+        my_iirex_optimize(aTHX_ input, output);
         XPUSHs(output);
 
 void

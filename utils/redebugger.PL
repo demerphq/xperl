@@ -41,7 +41,7 @@ redebugger - step through a regex compile and match in the terminal
 
 =head1 SYNOPSIS
 
-B<redebugger> [B<--nurex>] [B<--ast>] [B<--structured>] [B<--utf8>]
+B<redebugger> [B<--iirex>] [B<--ast>] [B<--structured>] [B<--utf8>]
 [B<--eval>] [B<--line>] [B<--color>|B<--no-color>] [B<-->]
 I<pattern> I<subject>
 
@@ -64,14 +64,14 @@ command per line and prints each step.
 
 =over 4
 
-=item B<--nurex>
+=item B<--iirex>
 
-Compile the pattern with the nurex compiler.
+Compile the pattern with iiRex.
 
 =item B<--ast>
 
-Start as the nurex parser starts and step through the compile
-before the match. Implies B<--nurex> and B<--structured>.
+Start as the iiRex parser starts and step through the compile
+before the match. Implies B<--iirex> and B<--structured>.
 
 =item B<--structured>
 

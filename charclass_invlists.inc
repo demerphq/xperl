@@ -503112,7 +503112,7 @@ static const U32 Multi_char_fold_starts[] = {  /* code point, then the first of 
 
 #endif	/* defined(PERL_IN_REGCOMP_TRIE_C) */
 
-#if defined(PERL_IN_REGCOMP_NUREX_REWRITE_C)
+#if defined(PERL_IN_REGCOMP_IIREX_REWRITE_C)
 
 /* How each pair of the classes numbered by the CC_ macros relates.  The
  * first POSIX_CC_COUNT rows and columns are the classes as in
@@ -503953,7 +503953,7 @@ static const U32 Multi_char_folds[][4] = {
 
 #  endif	/* EBCDIC 037 */
 
-#endif	/* defined(PERL_IN_REGCOMP_NUREX_REWRITE_C) */
+#endif	/* defined(PERL_IN_REGCOMP_IIREX_REWRITE_C) */
 
 /* Generated from:
  * 198105a1b3637a4bc7240628bae2f65f6d0c31df2cee4f0242c2561421ea2e75 lib/Unicode/UCD.pm
@@ -504014,5 +504014,5 @@ static const U32 Multi_char_folds[][4] = {
  * a0079d7556b20c2de1fdc3d492797a91b8ec8a06006f94460006185cb6380962 lib/unicore/version
  * 0a6b5ab33bb1026531f816efe81aea1a8ffcd34a27cbea37dd6a70a63d73c844 regen/charset_translations.pl
  * 6bbb462516a4ea79e28d58cf387f0b4b63ba83c7d381cd61bdda0b188e148082 regen/mk_PL_charclass.pl
- * c926e410aed8f7636ae097a7901ec9e144218776efe3a0c9c8c4d1fd463791b0 regen/mk_invlists.pl
+ * 20123137058e1c7b4950b2f31a71b3fb813d236aa61453de5cc3982d6af4dbae regen/mk_invlists.pl
  * ex: set ro ft=c: */

@@ -14,7 +14,7 @@
 #define Perl_regprop            my_regprop
 #define Perl_re_intuit_start    my_re_intuit_start
 #define Perl_re_compile         my_re_compile
-#define Perl_nurex_re_compile   my_nurex_re_compile
+#define Perl_iirex_re_compile   my_iirex_re_compile
 #define Perl_re_op_compile      my_re_op_compile
 #define Perl_regfree_internal   my_regfree
 #define Perl_re_intuit_string   my_re_intuit_string
@@ -43,11 +43,11 @@
  * Without these defines at least one pattern in t/op/split.t will
  * fail when perl is built with -Uusedl. */
 
-#define Perl_nurex_rewrite                      my_nurex_rewrite
+#define Perl_iirex_rewrite                      my_iirex_rewrite
 #define Perl_wide_sequence_width                my_wide_sequence_width
-#define Perl_nurex_analyze                      my_nurex_analyze
-#define Perl_nurex_has_prefix_word              my_nurex_has_prefix_word
-#define Perl_nurex_warn_widths                  my_nurex_warn_widths
+#define Perl_iirex_analyze                      my_iirex_analyze
+#define Perl_iirex_has_prefix_word              my_iirex_has_prefix_word
+#define Perl_iirex_warn_widths                  my_iirex_warn_widths
 #define Perl_study_chunk                        my_study_chunk
 #define Perl_scan_commit                        my_scan_commit
 #define Perl_ssc_init                           my_ssc_init

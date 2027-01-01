@@ -53,15 +53,15 @@ for too.  See L<re/'lint' mode>.
 
 =head2 A second regular expression compiler, opt-in
 
-Nurex builds and optimizes a syntax tree before generating code for
+iiRex builds and optimizes a syntax tree before generating code for
 the existing regex matcher. The existing compiler remains the default.
-To try nurex, write C<use re 'nurex'> in a lexical scope, or set
-C<PERL_NUREX=1> at startup to make it the default for a whole program.
-See L<re/'nurex' mode> and L<perlrun/PERL_NUREX>.
+To try iiRex, write C<use re 'iirex'> in a lexical scope, or set
+C<PERL_IIREX=1> at startup to make it the default for a whole program.
+See L<re/'iirex' mode> and L<perlrun/PERL_IIREX>.
 
-=head2 Explicit infinite quantifier bounds in nurex
+=head2 Explicit infinite quantifier bounds in iiRex
 
-The nurex compiler accepts C<{n,inf}> and C<{,inf}> as unbounded quantifiers.
+The iiRex compiler accepts C<{n,inf}> and C<{,inf}> as unbounded quantifiers.
 A UTF-8 pattern can use the infinity character in place of C<inf>.
 The usual compiler continues to read these spellings as text.  See
 L<perlre/Quantifiers>.
@@ -74,17 +74,17 @@ including in a modifier group or an interpolated regex, a single C<i>
 requests simple folding throughout that pattern. C<PERL_FOLD_II=1> at
 startup selects simple C</i> in other patterns too. See L<perlre/Modifiers>.
 
-=head2 Classes that share a case fold in nurex
+=head2 Classes that share a case fold in iiRex
 
-C<(*fold_classes:...)> and its short form C<(*fc:...)> require nurex.
+C<(*fold_classes:...)> and its short form C<(*fc:...)> require iiRex.
 Under C</ii>, the group lets classes match across the letters of one
 character's fold. For example,
 C</\A(*fc:[a-z]+)\z/iiu> matches C<"stra\N{LATIN SMALL LETTER SHARP S}e">.
 See L<perlre/(*fold_classes:pattern)>.
 
-=head2 Full complement in extended character classes in nurex
+=head2 Full complement in extended character classes in iiRex
 
-The new prefix operator C<~> in C<(?[ ])> requires nurex.
+The new prefix operator C<~> in C<(?[ ])> requires iiRex.
 It gives everything outside its operand, including longer sequences of
 characters, where C<!> gives single characters only.  S<C<A & ~ B>> is the same as S<C<A - B>>, and S<C<~ ~ A>> is
 C<A>.  A result with infinitely many members, as of C</(?[ ~ [a] ])/>, is an
@@ -601,9 +601,9 @@ C<[\N{I<X>}]>, and now matches what that class does.  So
 C</\p{Name=LATIN SMALL LETTER SHARP S}/i> matches C<"ss">, and
 C</\P{Name=LATIN SMALL LETTER A}/i> no longer matches C<"A">.
 
-=head2 With nurex, letters in different groups match a sharp s or a ligature
+=head2 With iiRex, letters in different groups match a sharp s or a ligature
 
-This affects only patterns compiled by nurex.  Under C</i> some characters
+This affects only patterns compiled by iiRex.  Under C</i> some characters
 match several letters, such as the sharp s, which folds to C<ss>, and the ligatures C<U+FB00> to C<U+FB06>.
 Such a character now matches where the pattern can match its letters one
 after the other, and not only where they are written next to each other.
@@ -757,11 +757,11 @@ XXX If there was something important to note about this change, include that her
 
 =item *
 
-With nurex, the C<CURSOR> option to C<use re 'Debug'> shows input
+With iiRex, the C<CURSOR> option to C<use re 'Debug'> shows input
 positions and parser actions. Other compiler traces show the syntax
 tree and its rewrites. The execution trace for both compilers now
 shows the capture text that a backreference uses, including captures
-whose number or name is shared. See L<perlnurexguts/DEBUGGING>.
+whose number or name is shared. See L<perliirexguts/DEBUGGING>.
 
 =back
 
@@ -788,14 +788,14 @@ XXX Changes which create B<new> files in F<pod/> go here.
 
 XXX Description of the purpose of the new file here
 
-=head3 L<perlnurex>
+=head3 L<perliirex>
 
-Shows how to try nurex, inspect a rewritten
+Shows how to try iiRex, inspect a rewritten
 pattern and read a search plan.
 
-=head3 L<perlnurexguts>
+=head3 L<perliirexguts>
 
-Describes the nurex syntax tree, optimization passes, and emission
+Describes the iiRex syntax tree, optimization passes, and emission
 of regnodes for the existing matcher.
 
 =head2 Changes to Existing Documentation
@@ -923,7 +923,7 @@ many longer sequences of characters, so it cannot be matched.
 L<Too many combinations of sequences in (?[...]) in regex; marked by <-- HERE in mE<sol>%sE<sol>|perldiag/"Too many combinations of sequences in (?[...]) in regex; marked by <-- HERE in m/%s/">
 
 (F) What a C<(?[ ])> matches depends on whether each of several sequences of
-characters matches, and nurex would have to compile too many cases.
+characters matches, and iiRex would have to compile too many cases.
 
 =item *
 
@@ -1089,7 +1089,7 @@ The new L<redebugger> command matches a pattern against a string and
 replays what the regex engine did, step by step and in either
 direction, in a full-screen terminal view. It shows the pattern, the
 compiled program and the subject side by side, and follows captures,
-backtracking and code blocks. With the nurex compiler it also
+backtracking and code blocks. With the iiRex compiler it also
 replays the compile: the parser building the tree, each rewrite, and
 the regnodes each node emits. The L<re::Debugger> module opens the same
 view from a program.

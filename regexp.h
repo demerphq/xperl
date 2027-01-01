@@ -404,7 +404,7 @@ typedef struct regexp_engine {
 
 /* The engine compiles with the experimental tree compiler. Only the
  * engines supplied with perl set this. */
-#  define REGEXP_ENGINEf_NUREX  0x00000001
+#  define REGEXP_ENGINEf_IIREX  0x00000001
 
 /* The private data of a regexp of the engine is a regexp_internal, with a
  * program for perl's own matcher. Test this before reading the private data

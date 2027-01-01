@@ -1483,7 +1483,7 @@ C<...(aaa|bbb\1)...> might never encounter the \1 if the string doesn't
 contain C<bbb>, while the regex compiler would have to disable the cache
 on the grounds that the C<\1> I<might> be executed.
 
-The nurex compiler decides this when it compiles the pattern as well. It
+The iiRex compiler decides this when it compiles the pattern as well. It
 gives a quantifier no cache if such a node, a code block or a verb can run
 after a visit of its C<WHILEM>: in its own body, in what follows it, or
 anywhere in the body of a quantifier around it. The end of a lookahead, an
@@ -1734,7 +1734,7 @@ treated as a single blob.
 
 =head1 SEE ALSO
 
-L<perlnurexguts> describes the nurex compiler.
+L<perliirexguts> describes the iiRex compiler.
 
 L<perlreapi>
 

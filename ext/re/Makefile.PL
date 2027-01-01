@@ -4,16 +4,16 @@ use ExtUtils::MakeMaker;
 use File::Spec;
 use Config;
 #   [ src => @deps ]
-my @nurex = qw(regcomp_nurex.h regcomp_nurex_inline.h);
+my @iirex = qw(regcomp_iirex.h regcomp_iirex_inline.h);
 our @files = (
     # compiler files ########################################
-    ['regcomp.c' => 'dquote.c', 'invlist_inline.h', @nurex,
-        qw(regcomp_class.inc regcomp_lint.inc regcomp_nurex.inc
-           regcomp_nurex_parse.inc regcomp_nurex_emit.inc)],
-    ['regcomp_nurex_analyze.c' => 'invlist_inline.h', @nurex,
-        'regcomp_nurex_search.inc'],
-    ['regcomp_nurex_rewrite.c' => 'invlist_inline.h', @nurex,
-        qw(regcomp_nurex_edges.inc regcomp_nurex_fold.inc)],
+    ['regcomp.c' => 'dquote.c', 'invlist_inline.h', @iirex,
+        qw(regcomp_class.inc regcomp_lint.inc regcomp_iirex.inc
+           regcomp_iirex_parse.inc regcomp_iirex_emit.inc)],
+    ['regcomp_iirex_analyze.c' => 'invlist_inline.h', @iirex,
+        'regcomp_iirex_search.inc'],
+    ['regcomp_iirex_rewrite.c' => 'invlist_inline.h', @iirex,
+        qw(regcomp_iirex_edges.inc regcomp_iirex_fold.inc)],
     ['regcomp_invlist.c'  => 'invlist_inline.h'             ],
     ['regcomp_study.c'                                      ],
     ['regcomp_trie.c'                                       ],

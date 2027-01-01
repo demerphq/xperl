@@ -3433,8 +3433,8 @@ my @regex_conditions = qw(
                            PERL_IN_REGCOMP_C
                            PERL_IN_REGCOMP_DEBUG_C
                            PERL_IN_REGCOMP_INVLIST_C
-                           PERL_IN_REGCOMP_NUREX_ANALYZE_C
-                           PERL_IN_REGCOMP_NUREX_REWRITE_C
+                           PERL_IN_REGCOMP_IIREX_ANALYZE_C
+                           PERL_IN_REGCOMP_IIREX_REWRITE_C
                            PERL_IN_REGCOMP_STUDY_C
                            PERL_IN_REGCOMP_TRIE_C
                            PERL_IN_REGEXEC_C

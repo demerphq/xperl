@@ -698,8 +698,8 @@ MICROCORE_SRC	=		\
 		..\regcomp_trie.c	\
 		..\regcomp_debug.c	\
 		..\regcomp_invlist.c	\
-		..\regcomp_nurex_analyze.c	\
-		..\regcomp_nurex_rewrite.c	\
+		..\regcomp_iirex_analyze.c	\
+		..\regcomp_iirex_rewrite.c	\
 		..\regcomp_study.c	\
 		..\regexec.c	\
 		..\run.c	\
@@ -855,20 +855,20 @@ all : ..\git_version.h $(GLOBEXE) $(CONFIGPM) \
 regnodes : ..\regnodes.h
 
 ..\regcomp$(o) : ..\regcomp.h ..\regcomp_internal.h ..\regnodes.h ..\regcharclass.h \
-		..\regcomp_nurex.h \
-		..\regcomp_nurex_inline.h \
-		..\regcomp_class.inc ..\regcomp_lint.inc ..\regcomp_nurex.inc \
-		..\regcomp_nurex_parse.inc \
-		..\regcomp_nurex_emit.inc
-..\regcomp_nurex_analyze$(o) : ..\regcomp.h ..\regcomp_internal.h ..\regnodes.h ..\regcharclass.h \
-		..\regcomp_nurex.h \
-		..\regcomp_nurex_inline.h \
-		..\regcomp_nurex_search.inc
-..\regcomp_nurex_rewrite$(o) : ..\regcomp.h ..\regcomp_internal.h ..\regnodes.h ..\regcharclass.h \
-		..\regcomp_nurex.h \
-		..\regcomp_nurex_inline.h \
-		..\regcomp_nurex_edges.inc \
-		..\regcomp_nurex_fold.inc
+		..\regcomp_iirex.h \
+		..\regcomp_iirex_inline.h \
+		..\regcomp_class.inc ..\regcomp_lint.inc ..\regcomp_iirex.inc \
+		..\regcomp_iirex_parse.inc \
+		..\regcomp_iirex_emit.inc
+..\regcomp_iirex_analyze$(o) : ..\regcomp.h ..\regcomp_internal.h ..\regnodes.h ..\regcharclass.h \
+		..\regcomp_iirex.h \
+		..\regcomp_iirex_inline.h \
+		..\regcomp_iirex_search.inc
+..\regcomp_iirex_rewrite$(o) : ..\regcomp.h ..\regcomp_internal.h ..\regnodes.h ..\regcharclass.h \
+		..\regcomp_iirex.h \
+		..\regcomp_iirex_inline.h \
+		..\regcomp_iirex_edges.inc \
+		..\regcomp_iirex_fold.inc
 
 ..\regcomp_debug$(o) : ..\regcomp.h ..\regcomp_internal.h ..\regnodes.h ..\regcharclass.h
 

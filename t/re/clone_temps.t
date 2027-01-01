@@ -65,8 +65,8 @@ sub check {
 }
 PROG
 
-for my $nurex (0, 1) {
-    local $ENV{PERL_NUREX} = $nurex;
+for my $iirex (0, 1) {
+    local $ENV{PERL_IIREX} = $iirex;
 
     for my $test (@tests) {
         my ($name, $pattern, $text, $code) = @$test;
@@ -86,7 +86,7 @@ $code
 my \$pattern = $string;
 print check(qr/\$pattern/$flags, "$text");
 PROG
-                          "$name, PERL_NUREX=$nurex PERL_FOLD_II=$fold_ii");
+                          "$name, PERL_IIREX=$iirex PERL_FOLD_II=$fold_ii");
         }
     }
 
@@ -98,7 +98,7 @@ BEGIN {
     print "match" if "safe signals" =~ /(?<n>safe) signals/;
 }
 PROG
-                  "a match in a BEGIN block, PERL_NUREX=$nurex");
+                  "a match in a BEGIN block, PERL_IIREX=$iirex");
 
     # A thread that leaves from inside a sub, with the match still current
     fresh_perl_is(<<'PROG', "done", {},
@@ -109,7 +109,7 @@ my $ok = "safe signals" =~ /$pattern/
             && !defined threads->create(sub { leave(); 1 })->join;
 print "done" if $ok;
 PROG
-                  "a thread that exits in a sub, PERL_NUREX=$nurex");
+                  "a thread that exits in a sub, PERL_IIREX=$iirex");
 
     # What the re extension records for a debugger is part of the regexp too
     fresh_perl_is(<<'PROG', "match", {},
@@ -119,7 +119,7 @@ my $pattern = '[xy]c';
 print "xc" =~ /$pattern/
         && threads->create(sub { "match" })->join;
 PROG
-                  "a pattern with a debugger record, PERL_NUREX=$nurex");
+                  "a pattern with a debugger record, PERL_IIREX=$iirex");
 }
 
 done_testing();

@@ -72,8 +72,8 @@ foreach my $testout ( @tests ) {
         s/^\s+//;
         s/\s+$//;
         local $::TODO = $1 if s/^TODO:\s*(.*?)\s*:\s*//;
-        if (/^core> (.+) nurex> (.+)$/) {
-            $_ = index($testout, 'nurex compiler') >= 0 ? $2 : $1;
+        if (/^core> (.+) iirex> (.+)$/) {
+            $_ = index($testout, 'iirex compiler') >= 0 ? $2 : $1;
         }
         my $absent = s/^!\s*//;
         my $found = $testout=~/\Q$_\E/;
@@ -114,7 +114,7 @@ PROG
 
 # The format below is simple. Each line is an exact
 # string that must be found in the output.
-# A line of the form "core> text nurex> text" gives one expected
+# A line of the form "core> text iirex> text" gives one expected
 # string per compiler.
 # Lines starting with # are comments.
 # Lines starting with --- are separators indicating
@@ -336,7 +336,7 @@ Freeing REx: "^(\S{1,9}):\s*(\d+)$"
 ---
 #Compiling REx "(?(DEFINE)(?<foo>foo))(?(DEFINE)(?<bar>(?&foo)bar))(?(DEFINE"...
 # The AST resolves each call once, including calls inside definitions.
-core> study_chunk_recursed_count: 5 nurex> nurex subroutine widths resolved: 3
+core> study_chunk_recursed_count: 5 iirex> iirex subroutine widths resolved: 3
 #Final program:
 #   1: DEFINEP (3)
 #   3: IFTHEN (14)
@@ -410,9 +410,9 @@ stclass AHOCORASICK-EXACTFU
 %MATCHED%
 ---
 #Compiling REx "_|#"
-core> TRIE-EXACT nurex> 1: ANYOF[#_]
-core> <_> nurex> stclass ANYOF[#_]
-core> <#> nurex> Start class is the whole pattern
+core> TRIE-EXACT iirex> 1: ANYOF[#_]
+core> <_> iirex> stclass ANYOF[#_]
+core> <#> iirex> Start class is the whole pattern
 %MATCHED%
 ---
 #Compiling REx "(?a:[\x{1E9E}_]_)"
@@ -540,23 +540,23 @@ CLOSE1
 ---
 # An alternation with a non-empty branch keeps its branches
 #Compiling REx "^xxxxxxxx...(?:|a)y"
-core> BRANCHJ nurex> TRIE-EXACT
+core> BRANCHJ iirex> TRIE-EXACT
 %MATCHED%
 ---
 #Compiling REx "ab|(?:)\d|cd"
 # Match the trace, as static DEBUGGING builds dump the final program
 # without the trie details.
-core> 1:TRIE-EXACT(JUMP) nurex> 1:BRANCH
+core> 1:TRIE-EXACT(JUMP) iirex> 1:BRANCH
 <ab>
-core> <> (8) nurex> 5:BRANCH
+core> <> (8) iirex> 5:BRANCH
 <cd>
 POSIXU[\d]
 %MATCHED%
 ---
 #Compiling REx "ab|(?:)(?i:cd)|ef"
-core> 1:TRIE-EXACT(JUMP) nurex> 1:BRANCH
+core> 1:TRIE-EXACT(JUMP) iirex> 1:BRANCH
 <ab>
-core> <> (8) nurex> 5:BRANCH
+core> <> (8) iirex> 5:BRANCH
 <ef>
 EXACTFU <cd>
 %MATCHED%

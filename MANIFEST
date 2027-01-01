@@ -175,19 +175,19 @@ regcomp.h				Private declarations for above
 regcomp.sym				Perl-data source for regex node definitions
 regcomp_class.inc			Character class selection for regex compilers
 regcomp_debug.c				Regular expression compiler debug code
+regcomp_iirex.h				iiRex syntax tree and compiler interfaces
+regcomp_iirex.inc			iiRex compilation and capture binding
+regcomp_iirex_analyze.c			iiRex width analysis and planning
+regcomp_iirex_edges.inc			iiRex first and last character analysis
+regcomp_iirex_emit.inc			iiRex regnode emission
+regcomp_iirex_fold.inc			iiRex rewrites for multi-character folds
+regcomp_iirex_inline.h			iiRex tree queries
+regcomp_iirex_parse.inc			iiRex pattern parser
+regcomp_iirex_rewrite.c			iiRex syntax tree transformations
+regcomp_iirex_search.inc		iiRex search and alternative planning
 regcomp_internal.h			Internal stuff for regex compiler
 regcomp_invlist.c			Invlist logic for regular expression engine
 regcomp_lint.inc			Regular expression checks for "use re 'lint'"
-regcomp_nurex.h				Nurex syntax tree and compiler interfaces
-regcomp_nurex.inc			Nurex compilation and capture binding
-regcomp_nurex_analyze.c			Nurex width analysis and planning
-regcomp_nurex_edges.inc			Nurex first and last character analysis
-regcomp_nurex_emit.inc			Nurex regnode emission
-regcomp_nurex_fold.inc			Nurex rewrites for multi-character folds
-regcomp_nurex_inline.h			Nurex tree queries
-regcomp_nurex_parse.inc			Nurex pattern parser
-regcomp_nurex_rewrite.c			Nurex syntax tree transformations
-regcomp_nurex_search.inc		Nurex search and alternative planning
 regcomp_study.c				Optimizer for regular expression compiler
 regcomp_trie.c				Trie logic for regular expression compiler
 regen.pl				Run all scripts that (re)generate files
@@ -5975,6 +5975,8 @@ pod/perlhack.pod			Perl hackers guide
 pod/perlhacktips.pod			Tips for Perl core C code hacking
 pod/perlhacktut.pod			Walk through the creation of a simple C code patch
 pod/perlhist.pod			Perl history records
+pod/perliirex.pod			Exploring regular expressions with iiRex
+pod/perliirexguts.pod			iiRex compiler internals
 pod/perlinterp.pod			Overview of the Perl interpreter source and how it works
 pod/perlintro.pod			Perl introduction for beginners
 pod/perliol.pod				C API for Perl's implementation of IO in Layers
@@ -5989,8 +5991,6 @@ pod/perlmodstyle.pod			Perl modules: how to write modules with style
 pod/perlmroapi.pod			Perl method resolution plugin interface
 pod/perlnewmod.pod			Perl modules: preparing a new module for distribution
 pod/perlnumber.pod			Perl number semantics
-pod/perlnurex.pod			Exploring regular expressions with nurex
-pod/perlnurexguts.pod			nurex compiler internals
 pod/perlobj.pod				Perl objects
 pod/perlootut.pod			Perl OO tutorial for beginners
 pod/perlop.pod				Perl expressions: operators, precedence, string literals
@@ -6787,51 +6787,51 @@ t/re/gcopy.t				Test scalar /g capture preservation
 t/re/gh14081-assertion-failure.t	Test assertion failure
 t/re/global_progress.t			Where a m//g match may end
 t/re/global_progress_legacy.t		m//g results of the legacy progress rule
+t/re/iirex.t				Test fixed substrings across alternatives
+t/re/iirex_backref_text.t		Test that iirex looks for other text before that of a backreference
+t/re/iirex_behind_block.t		Test iirex search checks behind a block that returns a pattern
+t/re/iirex_boundary_first.t		Test starts after iirex word boundaries
+t/re/iirex_cache_reach.t		Test which loops iirex lets remember failed positions
+t/re/iirex_call_start.t			Test that iirex calls a group only at characters it can use
+t/re/iirex_called_text.t		Test that iirex requires the text of called groups
+t/re/iirex_classes.t			Test iirex character classes and Unicode properties
+t/re/iirex_compare.t			Compare regex compiler match and capture results
+t/re/iirex_dead.t			Test parts of a pattern that can never match
+t/re/iirex_deparse.t			Test iirex deparse output and round trips
+t/re/iirex_duplicate_arms.t		Test iirex choices with the same arm twice
+t/re/iirex_encoding.t			Test iirex pattern encoding, escapes, and literal folds
+t/re/iirex_engine.t			Test iirex selection and lexical debugging
+t/re/iirex_eval.t			Test Perl code blocks in iirex patterns
+t/re/iirex_fold_text.t			Test the text that iirex requires under /ii
+t/re/iirex_group_loop.t			Test iirex loops that keep their iterations
+t/re/iirex_idle_text.t			Test that a floating check which says nothing gives way in iirex
+t/re/iirex_match.t			Test iirex match spans and capture results
+t/re/iirex_opt.t			Test iirex optimization decisions
+t/re/iirex_optimize.t			Test iirex pattern string optimization
+t/re/iirex_pat_advanced_thr.t		Test iirex advanced patterns under threads
+t/re/iirex_pat_psycho_thr.t		Test iirex complex patterns under threads
+t/re/iirex_pat_re_eval_thr.t		Test iirex embedded Perl under threads
+t/re/iirex_pat_rt_report_thr.t		Test iirex regressions under threads
+t/re/iirex_pat_special_cc_thr.t		Test iirex character classes under threads
+t/re/iirex_pat_thr.t			Test iirex patterns under threads
+t/re/iirex_pretty.t			Test iirex multiline pattern formatting
+t/re/iirex_reg_email_thr.t		Test iirex recursive email patterns under threads
+t/re/iirex_regexp.t			Check iirex against the expected results in re_tests
+t/re/iirex_regexp_qr_embed_thr.t	Test iirex embedded qr// under threads
+t/re/iirex_regexp_unicode_prop_thr.t	Test iirex Unicode properties under threads
+t/re/iirex_rewrite.t			Test iirex tree rewriting and repeat specialization
+t/re/iirex_roundtrip.t			Check rewritten iirex patterns against re_tests
+t/re/iirex_search.t			Test iirex substring checks and search offsets
+t/re/iirex_speed_thr.t			Test iirex performance under threads
+t/re/iirex_startclass.t			Test iirex initial character filters
+t/re/iirex_stclass_match.t		Test the iirex stclass_match shortcut
+t/re/iirex_stclass_threads.t		Test iirex start classes under threads
+t/re/iirex_syntax.t			Test iirex parsing, captures, and diagnostics
+t/re/iirex_trie.t			Test iirex tries and alternation order
+t/re/iirex_user_prop_race_thr.t		Test iirex user property races under threads
 t/re/keep_tabs.t			Tests where \t can't be expanded.
 t/re/lint.t				Test what use re 'strict' and 'lint' refuse
 t/re/no_utf8_pm.t			Verify utf8.pm doesn't get loaded unless required
-t/re/nurex.t				Test fixed substrings across alternatives
-t/re/nurex_backref_text.t		Test that nurex looks for other text before that of a backreference
-t/re/nurex_behind_block.t		Test nurex search checks behind a block that returns a pattern
-t/re/nurex_boundary_first.t		Test starts after nurex word boundaries
-t/re/nurex_cache_reach.t		Test which loops nurex lets remember failed positions
-t/re/nurex_call_start.t			Test that nurex calls a group only at characters it can use
-t/re/nurex_called_text.t		Test that nurex requires the text of called groups
-t/re/nurex_classes.t			Test nurex character classes and Unicode properties
-t/re/nurex_compare.t			Compare regex compiler match and capture results
-t/re/nurex_dead.t			Test parts of a pattern that can never match
-t/re/nurex_deparse.t			Test nurex deparse output and round trips
-t/re/nurex_duplicate_arms.t		Test nurex choices with the same arm twice
-t/re/nurex_encoding.t			Test nurex pattern encoding, escapes, and literal folds
-t/re/nurex_engine.t			Test nurex selection and lexical debugging
-t/re/nurex_eval.t			Test Perl code blocks in nurex patterns
-t/re/nurex_fold_text.t			Test the text that nurex requires under /ii
-t/re/nurex_group_loop.t			Test nurex loops that keep their iterations
-t/re/nurex_idle_text.t			Test that a floating check which says nothing gives way in nurex
-t/re/nurex_match.t			Test nurex match spans and capture results
-t/re/nurex_opt.t			Test nurex optimization decisions
-t/re/nurex_optimize.t			Test nurex pattern string optimization
-t/re/nurex_pat_advanced_thr.t		Test nurex advanced patterns under threads
-t/re/nurex_pat_psycho_thr.t		Test nurex complex patterns under threads
-t/re/nurex_pat_re_eval_thr.t		Test nurex embedded Perl under threads
-t/re/nurex_pat_rt_report_thr.t		Test nurex regressions under threads
-t/re/nurex_pat_special_cc_thr.t		Test nurex character classes under threads
-t/re/nurex_pat_thr.t			Test nurex patterns under threads
-t/re/nurex_pretty.t			Test nurex multiline pattern formatting
-t/re/nurex_reg_email_thr.t		Test nurex recursive email patterns under threads
-t/re/nurex_regexp.t			Check nurex against the expected results in re_tests
-t/re/nurex_regexp_qr_embed_thr.t	Test nurex embedded qr// under threads
-t/re/nurex_regexp_unicode_prop_thr.t	Test nurex Unicode properties under threads
-t/re/nurex_rewrite.t			Test nurex tree rewriting and repeat specialization
-t/re/nurex_roundtrip.t			Check rewritten nurex patterns against re_tests
-t/re/nurex_search.t			Test nurex substring checks and search offsets
-t/re/nurex_speed_thr.t			Test nurex performance under threads
-t/re/nurex_startclass.t			Test nurex initial character filters
-t/re/nurex_stclass_match.t		Test the nurex stclass_match shortcut
-t/re/nurex_stclass_threads.t		Test nurex start classes under threads
-t/re/nurex_syntax.t			Test nurex parsing, captures, and diagnostics
-t/re/nurex_trie.t			Test nurex tries and alternation order
-t/re/nurex_user_prop_race_thr.t		Test nurex user property races under threads
 t/re/octal_backref.t			Octal escapes and backreferences after a branch reset
 t/re/offsets.t				Test capture offsets and their UTF-8 cache
 t/re/opt.pl				Shared regex optimization tests and data

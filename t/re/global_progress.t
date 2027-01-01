@@ -254,13 +254,13 @@ sub run_cases {
 }
 
 {
-    no re 'nurex';
+    no re 'iirex';
     run_cases(sub { my $p = shift; qr/$p/ }, 'old compiler');
 }
 
 {
-    use re 'nurex';
-    run_cases(sub { my $p = shift; qr/$p/ }, 'nurex');
+    use re 'iirex';
+    run_cases(sub { my $p = shift; qr/$p/ }, 'iirex');
 }
 
 done_testing();

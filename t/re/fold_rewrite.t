@@ -3,7 +3,7 @@
 # Under /i a sharp s matches ss, since that is its case fold. The new
 # regex compiler rewrites patterns in which the two letters can match one
 # after the other but are in different pieces, as in s?s, so that they are
-# next to each other in the program. See regcomp_nurex_fold.inc.
+# next to each other in the program. See regcomp_iirex_fold.inc.
 #
 # The original compiler has none of this. The last test says what it does,
 # and the rest is for the new compiler only.
@@ -637,9 +637,9 @@ for my $case (
         }
     };
     my %got;
-    for my $nurex (0, 1) {
-        local $ENV{PERL_NUREX} = $nurex;
-        $got{$nurex} = runperl(prog => $prog, stderr => 1);
+    for my $iirex (0, 1) {
+        local $ENV{PERL_IIREX} = $iirex;
+        $got{$iirex} = runperl(prog => $prog, stderr => 1);
     }
     like($got{0}, qr/\A(?:[01]{9} ){13}\z/, 'classes with the original compiler');
     is($got{1}, $got{0}, 'classes match the same with the new one');
@@ -648,7 +648,7 @@ for my $case (
 # The original compiler joins letters only if nothing but groups is between
 # them.
 {
-    local $ENV{PERL_NUREX} = 0;
+    local $ENV{PERL_IIREX} = 0;
     is(runperl(prog => q{
         my $s = chr 0xdf;
         print 0 + ($s =~ $_)
@@ -666,7 +666,7 @@ for my $case (
 
 # The debug output has the pattern as it was rewritten.
 {
-    local $ENV{PERL_NUREX} = 1;
+    local $ENV{PERL_IIREX} = 1;
     my $out = runperl(prog => q{use re Debug => q(ALL); }
                             . q{my @x = (qr/(?:a|s)s[st]+/i, qr/s?s(?:[tu]){1,2}/i); }
                             . q{print STDERR q(done)},
@@ -936,7 +936,7 @@ check('a scoped property in a loop of alternatives',
 }
 
 {
-    local $ENV{PERL_NUREX} = 1;
+    local $ENV{PERL_IIREX} = 1;
     my $out = runperl(prog => q{use re Debug => q(DUMP); }
                            . q{my $p = q{(*fc:[\x{0}-\x{10FFFF}])}; }
                            . q{my $rx = qr/$p/iiu; print STDERR qq(compiled\n);},
@@ -954,7 +954,7 @@ check('a scoped property in a loop of alternatives',
         like($@, $message, 'reports the invalid scope');
     }
 
-    local $ENV{PERL_NUREX} = 0;
+    local $ENV{PERL_IIREX} = 0;
     for my $name (qw(fc fold_classes)) {
         like(runperl(prog => "qr/(*$name:[st])/i", stderr => 1),
              qr/Unknown '\(\*\.\.\.\)' construct '$name'/,
@@ -963,12 +963,12 @@ check('a scoped property in a loop of alternatives',
 }
 
 {
-    my $pattern = q{(*fc:\p{IsNurexScopeNotDefined})};
+    my $pattern = q{(*fc:\p{IsIirexScopeNotDefined})};
     ok(!eval { qr/$pattern/i }, 'reject a property deferred to match time');
     like($@, qr/property resolved at match time/, 'explain the scope restriction');
 
-    sub IsNurexScopeFixed { "0061\n" }
-    like('a', qr/\A(*fc:\p{IsNurexScopeFixed})\z/ii,
+    sub IsIirexScopeFixed { "0061\n" }
+    like('a', qr/\A(*fc:\p{IsIirexScopeFixed})\z/ii,
          'a property defined at compile time can be projected');
 }
 

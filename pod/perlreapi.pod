@@ -670,12 +670,12 @@ leave this zero.
 
 =over 4
 
-=item C<REGEXP_ENGINEf_NUREX>
+=item C<REGEXP_ENGINEf_IIREX>
 
-The engine compiles patterns with the nurex compiler.
+The engine compiles patterns with the iiRex compiler.
 Only the engines supplied with Perl set this flag.
 
-=for apidoc Amnh||REGEXP_ENGINEf_NUREX
+=for apidoc Amnh||REGEXP_ENGINEf_IIREX
 
 =item C<REGEXP_ENGINEf_PERL_PROGRAM>
 

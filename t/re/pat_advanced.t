@@ -2003,7 +2003,7 @@ sub run_tests {
         my @none = 'z' =~ /$fail/g;
         is(scalar(@none), 0, 'a list match may have no successes');
         is($REGMARK, '', 'a list match with no successes clears the mark');
-        is($REGERROR, re::_is_nurex($fail) ? 'first_fail' : 1,
+        is($REGERROR, re::_is_iirex($fail) ? 'first_fail' : 1,
            'a list match with no successes reports the failure');
 
         my $s = 'a';
@@ -2091,14 +2091,14 @@ PROG
         }
 
         # The trie can reach a named verb even if its arm cannot finish.
-        my $nurex = re::_is_nurex(qr/x/);
+        my $iirex = re::_is_iirex(qr/x/);
         {
             for my $test ([ '(?:ab(*PRUNE:X)cdef|gh(*PRUNE:Y)ijkl)',
                             'ghzzzzab', 'X' ],
                           [ '(?:a(*PRUNE:X)bc|y(*PRUNE:Y)z)',
                             'axy', 'Y' ],
                           [ '(*{ 1 })(?:a(*PRUNE:X)bc|y(*PRUNE:Y)z)',
-                            'axy', $nurex ? 'Y' : 'X' ])
+                            'axy', $iirex ? 'Y' : 'X' ])
             {
                 my ($pat, $subject, $want) = @$test;
                 $REGERROR = "unset";
@@ -4626,15 +4626,15 @@ EOF
 
     { # Regexp:Grammars was broken:
   # http://www.xray.mpe.mpg.de/mailing-lists/perl5-porters/2013-06/msg01290.html
-        fresh_perl_like('use warnings; no re "nurex"; "abc" =~ qr{(?&foo){0}abc(?<foo>)}',
+        fresh_perl_like('use warnings; no re "iirex"; "abc" =~ qr{(?&foo){0}abc(?<foo>)}',
                         qr/Quantifier unexpected on zero-length expression/,
                         {},
                         'No segfault on qr{(?&foo){0}abc(?<foo>)}');
-        # Nurex doesn't look at what a repeated call matches
-        fresh_perl_is('use warnings; use re "nurex"; "abc" =~ qr{(?&foo){0}abc(?<foo>)}',
+        # iiRex doesn't look at what a repeated call matches
+        fresh_perl_is('use warnings; use re "iirex"; "abc" =~ qr{(?&foo){0}abc(?<foo>)}',
                       '',
                       {},
-                      'No segfault on qr{(?&foo){0}abc(?<foo>)} with nurex');
+                      'No segfault on qr{(?&foo){0}abc(?<foo>)} with iirex');
     }
 
     SKIP:
@@ -4868,16 +4868,16 @@ EOP
     }
 
     {   # A negated class with the complement of a named sequence matches where
-        # the sequence does.  Nurex takes one character there, as any negated
+        # the sequence does.  iiRex takes one character there, as any negated
         # class does.  In the original compiler the two negations cancel out,
         # and that takes the sequence.
         my $one = "1\x{FE0F}\x{20E3}";
-        my $is_nurex = defined(&re::_is_nurex) && re::_is_nurex(qr/x/);
+        my $is_iirex = defined(&re::_is_iirex) && re::_is_iirex(qr/x/);
         for my $class ('[^\P{na=KEYCAP DIGIT ONE}]', '[^\p{^na=KEYCAP DIGIT ONE}]',
                        '[^ \P{na=KEYCAP DIGIT ONE} ]', '[^\P{na=KEYCAP DIGIT ONE}a]')
         {
             my $re = qr/\A(?xx:$class)/;
-            is($one =~ $re ? $& : undef, $is_nurex ? "1" : $one,
+            is($one =~ $re ? $& : undef, $is_iirex ? "1" : $one,
                "$class matches at the sequence");
             unlike($_, qr/$re\z/, "... and not at part of it, or something else")
                 for "1", "2\x{FE0F}\x{20E3}", "a";
@@ -4888,7 +4888,7 @@ EOP
         my $re = qr/\A[^\P{na=\/^LATIN CAPITAL LETTER A WITH MACRON\/}]/;
         like("\x{100}", qr/$re\z/, 'a character in an inverted \P{} wildcard');
         is("\x{100}\x{300}" =~ $re ? $& : undef,
-           $is_nurex ? "\x{100}" : "\x{100}\x{300}", '... and a sequence');
+           $is_iirex ? "\x{100}" : "\x{100}\x{300}", '... and a sequence');
         unlike("\x{101}", $re, '... and one that is not in it');
     }
 
@@ -4907,12 +4907,12 @@ EOP
         }
 
         # The character is excluded.  In the original compiler that leaves the
-        # sequence.  In nurex the class takes one character, and there is none
+        # sequence.  In iirex the class takes one character, and there is none
         # left.
         my $re = eval { qr/^[^\x{100}$not]/ };
-        my $is_nurex = defined(&re::_is_nurex) && re::_is_nurex(qr/x/);
+        my $is_iirex = defined(&re::_is_iirex) && re::_is_iirex(qr/x/);
         is($re && "\x{100}\x{300}" =~ $re ? $& : undef,
-           $is_nurex ? undef : "\x{100}\x{300}",
+           $is_iirex ? undef : "\x{100}\x{300}",
            'a sequence that is inverted twice');
         ok($re && "\x{100}" !~ $re, '... in a class that has the character too');
     }
@@ -4971,13 +4971,13 @@ EOP
                        {}, "GH #17278");
     }
     
-    my $nu_debug = defined(&re::_is_nurex) && re::_is_nurex(qr/x/);
+    my $nu_debug = defined(&re::_is_iirex) && re::_is_iirex(qr/x/);
     my $check_debug = $nu_debug ? \&fresh_perl_like : \&fresh_perl_is;
     for my $try ( 1 .. 10 ) {
         # GH $19350 assertion fails - run 10 times as this bug is a heisenbug
         # and does not always fail, but should fail at least once in 10 tries.
         $check_debug->('use re Debug=>"ALL";qr{(?{a})(?<b>\g{c}})',
-                      $nu_debug ? qr/nurex parser.*expected \).*Unmatched \( in regex; marked by <-- HERE .*Freeing REx:/s
+                      $nu_debug ? qr/iirex parser.*expected \).*Unmatched \( in regex; marked by <-- HERE .*Freeing REx:/s
                                 : <<'EOF_DEBUG_OUT',
 Assembling pattern from 2 elements
 Compiling REx "(?{a})(?<b>\g{c}"
@@ -5010,7 +5010,7 @@ EOF_DEBUG_OUT
         # do not need to deal with normlazing memory addresses in the output.
         $check_debug->(
                       'use re Debug=>"PARSE";qr{(?<b>\g{c})(?<c>x)(?&b)}',
-                      $nu_debug ? qr/nurex AST.*backref name=c physical=2.*capture physical=2 logical=2 name=c.*call target=1.*Freeing REx:/s
+                      $nu_debug ? qr/iirex AST.*backref name=c physical=2.*capture physical=2 logical=2 name=c.*call target=1.*Freeing REx:/s
                                 : <<'EOF_DEBUG_OUT',
 Assembling pattern from 1 elements
 Compiling REx "(?<b>\g{c})(?<c>x)(?&b)"

@@ -69,7 +69,7 @@ sub check {
 sub check_both {
     my ($title, @tests) = @_;
 
-    for ("no re 'nurex';", "use re 'nurex';") {
+    for ("no re 'iirex';", "use re 'iirex';") {
         $compiler = $_;
         check("$title, with $compiler", @tests);
     }
@@ -87,7 +87,7 @@ check("a backslash and a letter without a meaning",
 );
 
 {
-    $compiler = "use re 'nurex';";
+    $compiler = "use re 'iirex';";
     for my $case (
         [strict => '\p{gc=/\y/}', 'Unrecognized escape'],
         [lint   => '\p{gc=/\y/}', 'Unrecognized escape'],
@@ -140,7 +140,7 @@ check_both("nearly a POSIX form",
     [ '[[:alphabet]',  '---' ],
 );
 
-# The old compiler goes by how much of the text would have to be edited. Nurex
+# The old compiler goes by how much of the text would have to be edited. iiRex
 # has a rule. The whole class is a mistake if it is [:TEXT:], [.TEXT.] or
 # [=TEXT=]. Otherwise there has to be the name of a POSIX class behind a '[',
 # with a ':' before it or a ":]" after it.
@@ -151,7 +151,7 @@ check_both("nearly a POSIX form",
     # Another warning, about the ']' that is left over
     my $bracket = "Unescaped literal ']'";
 
-    local $compiler = "no re 'nurex';";
+    local $compiler = "no re 'iirex';";
     check("nearly a POSIX form, with the old compiler",
         [ '[^:alpha:]',        'wee', "POSIX syntax [: :] $outside" ],
         [ '[:alpha]',          'wee', "POSIX syntax [: :] $outside" ],
@@ -170,8 +170,8 @@ check_both("nearly a POSIX form",
         [ '[[alpha]',          'www', $near ],
     );
 
-    $compiler = "use re 'nurex';";
-    check("the whole class is a POSIX form, with nurex",
+    $compiler = "use re 'iirex';";
+    check("the whole class is a POSIX form, with iirex",
         [ '[:[x:]',            'wee', "POSIX syntax [: :] $outside" ],
         [ '[:[=x:]',           'wee', "POSIX syntax [: :] $outside" ],
         [ '[: alpha:]',        'wee', "POSIX syntax [: :] $outside" ],
@@ -195,7 +195,7 @@ check_both("nearly a POSIX form",
         [ '[;;]',              '---' ],
         [ '[;;]\x{100}',       '---' ],
     );
-    check("nearly a POSIX form, with nurex",
+    check("nearly a POSIX form, with iirex",
         [ '[:alpha]',          'wee', $near ],
         [ '[:ALpha]',          'wee', $near ],
         [ '[:alpha42]',        'wee', $near ],
@@ -232,7 +232,7 @@ check_both("nearly a POSIX form",
         [ '[[: a l p h a]]',   '-ww', $bracket ],
         [ "[:\xa0alpha]",      '---' ],
     );
-    check("nearly a POSIX form in a set, with nurex",
+    check("nearly a POSIX form in a set, with iirex",
         [ '(?[ [:alpha] ])',   'eee', 'Malformed POSIX class in regex set' ],
         [ '(?[ [[:ALPHA]] ])', 'eee', 'Malformed POSIX class in regex set' ],
         [ '(?[ [[=alpha]] ])', 'eee', q{Unexpected ']' with no following ')'} ],
@@ -248,12 +248,12 @@ check_both("nearly a POSIX form",
 {
     my $pattern = '(?[ [:word] ])';
 
-    local $compiler = "no re 'nurex';";
+    local $compiler = "no re 'iirex';";
     check("nearly a POSIX form in a set, with the old compiler",
         [ $pattern, 'wee', 'Assuming NOT a POSIX class since' ]);
 
-    $compiler = "use re 'nurex';";
-    check("nearly a POSIX form in a set, with nurex",
+    $compiler = "use re 'iirex';";
+    check("nearly a POSIX form in a set, with iirex",
         [ $pattern, 'eee', 'Malformed POSIX class in regex set' ]);
 }
 
@@ -454,7 +454,7 @@ check("an underscore that is not between two digits",
 }
 
 {
-    $compiler = "use re 'nurex';";
+    $compiler = "use re 'iirex';";
     check("deprecated property values selected by a wildcard",
         [ '\p{Hyphen=/^N$/}', 'wwe', 'is deprecated because:' ],
         [ '\p{lb=/^S/}',     'wwe', 'is deprecated because:' ],
@@ -611,7 +611,7 @@ check("an underscore that is not between two digits",
         [ 'a{2}',         '---' ],
     );
 
-    # A complement in a (?[ ]) can only have single characters in nurex, and
+    # A complement in a (?[ ]) can only have single characters in iirex, and
     # these are one way.  In the original compiler it is a negated set, and two
     # negations leave the sequences.
     for ([ '(?[ [\P{na=KEYCAP DIGIT ONE}\N{U+61.62}] ]){2}+',     'e', '-' ],
@@ -619,7 +619,7 @@ check("an underscore that is not between two digits",
          [ '(?[ [\N{U+61.62}c] - ![\N{U+61.62}] ]){2}+',          'e', '-' ])
     {
         my ($pattern, @want) = @$_;
-        for ("no re 'nurex';", "use re 'nurex';") {
+        for ("no re 'iirex';", "use re 'iirex';") {
             $compiler = $_;
             my ($got, $message) = outcome('lint', $pattern);
             is($got, shift @want, "lint: $pattern, with $compiler");
@@ -631,7 +631,7 @@ check("an underscore that is not between two digits",
 
     # These sets have nothing in them, and by default only one compiler warns of
     # that
-    for ("no re 'nurex';", "use re 'nurex';") {
+    for ("no re 'iirex';", "use re 'iirex';") {
         $compiler = $_;
         for my $pattern ('(?[ [\N{U+61.62}] & [c] ]){2}+',
                          '(?[ \N{U+61.62} & \N{U+63.64} ]){2}+')
@@ -1202,7 +1202,7 @@ check("two alternatives that are the same",
         [ '[\P{na=KEYCAP DIGIT ONE}\N{U+61.62}]\A',     '--e', $text ],
     );
 
-    for my $compiler ("no re 'nurex';", "use re 'nurex';") {
+    for my $compiler ("no re 'iirex';", "use re 'iirex';") {
         my $pattern = '$[\P{na=KEYCAP DIGIT ONE}\N{U+61.62}]';
         my $at = eval $compiler . <<'MATCH';
             "x\nb" =~ /$pattern/m ? "$-[0]-$+[0]" : "no match";
@@ -1229,13 +1229,13 @@ PROG
     }
 
     # A class in a (*fold_classes:...) can match one letter of a fold.  It is not
-    # asked what is in it, unless all of that is written there.  Only nurex
+    # asked what is in it, unless all of that is written there.  Only iirex
     # has the construct.
     note("a class behind a \$ in a (*fold_classes:...)");
     my $in_fold_classes = sub {
         my ($behind) = @_;
         my $pattern = "(*fold_classes:a\$$behind)";
-        return (eval "no warnings; use re 'nurex', 'lint'; qr/\$pattern/ii; 1"
+        return (eval "no warnings; use re 'iirex', 'lint'; qr/\$pattern/ii; 1"
                 ? "accepted" : $@,
                 "lint: $pattern");
     };
@@ -1261,7 +1261,7 @@ PROG
 
     # Plain /i is like that too, unless it is simple
     my $plain = <<'PROG';
-use re "nurex", "lint";
+use re "iirex", "lint";
 print join(" ", map { eval { qr/(*fold_classes:$_)/i } ? "accepted" : "refused" }
                     'a$\ws', 'a$(?[ \w ])s', 'a$(?[ [\N{U+73.73}] ])s', 'a$[b]s'), "\n";
 PROG

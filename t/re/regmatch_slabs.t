@@ -30,11 +30,11 @@ use XS::APItest qw(regmatch_slab_count);
 our $code;
 my %compiled = (
     'old compiler' => sub {
-        no re 'nurex';
+        no re 'iirex';
         return (qr/^(a(?1)?b)$/, qr/^(a(?1)?(?{ $code->() })b)$/, qr/^(.)\1$/);
     },
-    'nurex' => sub {
-        use re 'nurex';
+    'iirex' => sub {
+        use re 'iirex';
         return (qr/^(a(?1)?b)$/, qr/^(a(?1)?(?{ $code->() })b)$/, qr/^(.)\1$/);
     },
 );
@@ -43,7 +43,7 @@ my %compiled = (
 my $many  = 100;
 my $limit = 1024;
 
-for my $name ('old compiler', 'nurex') {
+for my $name ('old compiler', 'iirex') {
     my ($nested, $with_code, $short) = $compiled{$name}->();
     my $deep  = sub { my $n = shift; return ('a' x $n . 'b' x $n) =~ $nested };
     my $shorts = sub { my $n = shift; my $k = 0; $k += 'bb' =~ $short for 1 .. $n; $k };

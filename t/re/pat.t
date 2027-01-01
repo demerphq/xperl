@@ -3732,6 +3732,7 @@ SKIP:
         }
         "o" =~ /(o)/;
         for (1) {
+            no warnings 'exiting';
             my $obj = bless [\$string, \@got], "AtSubstEnd";
             $string = "q" x 5;
             $string =~ s/(q+)/last/e;
@@ -5355,7 +5356,7 @@ PROG
         # new compiler the literal joins each alternative on purpose, and
         # so the fold matches. If all arms are the same literal, both
         # compilers can join it. Test both pattern encodings.
-        my $is_nurex = re::_is_nurex(qr/x/);
+        my $is_iirex = re::_is_iirex(qr/x/);
         my $sharp_s = uni_to_native("\x{DF}");
         for my $fold ([ 's', 's', $sharp_s ],   [ 's', 't', "\x{FB06}" ],
                       [ 'f', 'i', "\x{FB01}" ], [ 'ff', 'i', "\x{FB03}" ],
@@ -5372,7 +5373,7 @@ PROG
                          "x$first(?:)(?:${second}a|${second}b)",
                          "x(?:$first(?:${second}a|${second}b))+")
             {
-                my $joins = $is_nurex || $pat eq $duplicate;
+                my $joins = $is_iirex || $pat eq $duplicate;
                 for my $upgrade (0, 1) {
                     my $p = $pat;
                     utf8::upgrade($p) if $upgrade;

@@ -1921,6 +1921,9 @@ Admp	|I32	|ibcmp_utf8	|NN const char *s1			\
 				|NULLOK char **pe2			\
 				|UV l2					\
 				|bool u2
+Xp	|REGEXP *|iirex_re_compile					\
+				|NN SV * const pattern			\
+				|U32 orig_rx_flags
 
 eop	|STRLEN |infix_plugin_standard					\
 				|NN char *operator_ptr			\
@@ -2749,9 +2752,6 @@ Tefpr	|void	|noperl_die	|NN const char *pat			\
 CTdp	|void	|noshutdownhook
 Adp	|int	|nothreadhook
 p	|void	|notify_parser_that_encoding_changed
-Xp	|REGEXP *|nurex_re_compile					\
-				|NN SV * const pattern			\
-				|U32 orig_rx_flags
 : Used in perly.y
 Rp	|OP *	|oopsAV 	|NN OP *o
 : Used in perly.y
@@ -5934,36 +5934,36 @@ Ep	|SSize_t|study_chunk	|NN RExC_state_t *pRExC_state		\
 				|U32 flags				\
 				|U32 depth				\
 				|bool was_mutate_ok
-# if defined(PERL_IN_REGCOMP_C) || defined(PERL_IN_REGCOMP_NUREX_ANALYZE_C)
-Qp	|void	|nurex_analyze	|NN RExC_state_t *pRExC_state
-QRTp	|bool	|nurex_has_prefix_word					\
-				|NN const struct nurex_tree *tree	\
+# if defined(PERL_IN_REGCOMP_C) || defined(PERL_IN_REGCOMP_IIREX_ANALYZE_C)
+Qp	|void	|iirex_analyze	|NN RExC_state_t *pRExC_state
+QRTp	|bool	|iirex_has_prefix_word					\
+				|NN const struct iirex_tree *tree	\
 				|U32 first				\
 				|U32 after				\
 				|bool nested				\
 				|U32 count				\
 				|U16 type
-Qp	|void	|nurex_measure_gpos					\
+Qp	|void	|iirex_measure_gpos					\
 				|NN RExC_state_t *pRExC_state
-Qp	|void	|nurex_measure_starts					\
+Qp	|void	|iirex_measure_starts					\
 				|NN RExC_state_t *pRExC_state
-Qp	|void	|nurex_warn_widths					\
+Qp	|void	|iirex_warn_widths					\
 				|NN RExC_state_t *pRExC_state
 # endif
-# if defined(PERL_IN_REGCOMP_C) || defined(PERL_IN_REGCOMP_NUREX_REWRITE_C)
-QRTp	|U32	|nurex_letter_thirds					\
+# if defined(PERL_IN_REGCOMP_C) || defined(PERL_IN_REGCOMP_IIREX_REWRITE_C)
+QRTp	|U32	|iirex_letter_thirds					\
 				|UV cp					\
 				|bool restricted
-Qp	|void	|nurex_rewrite	|NN RExC_state_t *pRExC_state
+Qp	|void	|iirex_rewrite	|NN RExC_state_t *pRExC_state
 # endif
-# if defined(PERL_IN_REGCOMP_NUREX_ANALYZE_C) || \
-     defined(PERL_IN_REGCOMP_NUREX_REWRITE_C)
-QRp	|SSize_t|nurex_fold_thirds					\
-				|NN const struct nurex_tree *tree	\
-				|NN const nurex_node *node		\
+# if defined(PERL_IN_REGCOMP_IIREX_ANALYZE_C) || \
+     defined(PERL_IN_REGCOMP_IIREX_REWRITE_C)
+QRp	|SSize_t|iirex_fold_thirds					\
+				|NN const struct iirex_tree *tree	\
+				|NN const iirex_node *node		\
 				|SSize_t whole
 # endif
-# if defined(PERL_IN_REGCOMP_NUREX_ANALYZE_C) || \
+# if defined(PERL_IN_REGCOMP_IIREX_ANALYZE_C) || \
      defined(PERL_IN_REGCOMP_STUDY_C)
 Qp	|void	|wide_sequence_width					\
 				|NN SV *word				\
@@ -6065,7 +6065,7 @@ ERS	|REGEXP *|compile_wildcard					\
 				|const STRLEN len			\
 				|const bool ignore_case 		\
 				|const U32 tolerance_flags		\
-				|const bool nurex
+				|const bool iirex
 ERS	|SV *	|complement_regex_set					\
 				|NN SV *set
 EST	|U8	|compute_EXACTish					\
@@ -6172,7 +6172,7 @@ ES	|bool	|handle_names_wildcard					\
 				|NN SV **prop_definition		\
 				|NN AV **strings			\
 				|const U32 tolerance_flags		\
-				|const bool nurex
+				|const bool iirex
 ES	|int	|handle_possible_posix					\
 				|NN RExC_state_t *pRExC_state		\
 				|NN const char * const s		\
@@ -6195,7 +6195,7 @@ ES	|SV *	|handle_user_defined_property				\
 				|NN bool *user_defined_ptr		\
 				|NN SV *msg				\
 				|const STRLEN level			\
-				|const bool nurex
+				|const bool iirex
 ES	|bool	|has_runtime_code					\
 				|RExC_state_t * const pRExC_state NN	\
 				|char *pat  NN				\
@@ -6203,6 +6203,404 @@ ES	|bool	|has_runtime_code					\
 ERS	|bool	|has_sequence	|NN RExC_state_t *pRExC_state		\
 				|NN AV *sequences			\
 				|NN AV *sequence
+QS	|void	|iirex_apply_cut_rule					\
+				|NN RExC_state_t *pRExC_state
+QRST	|U8	|iirex_arm_trie_type					\
+				|NN const struct iirex_tree *tree	\
+				|U32 arm
+QRST	|bool	|iirex_bars_cache					\
+				|NN const iirex_node *node
+QS	|void	|iirex_begin	|NN RExC_state_t *pRExC_state
+QS	|void	|iirex_bind_references					\
+				|NN RExC_state_t *pRExC_state
+QRST	|bool	|iirex_cacheable_loop					\
+				|NN const struct iirex_tree *tree	\
+				|NN const iirex_layout *layout		\
+				|U32 id
+QRS	|bool	|iirex_calls_reach_cut					\
+				|NN RExC_state_t *pRExC_state
+QRS	|U32	|iirex_capture_operand					\
+				|NN RExC_state_t *pRExC_state		\
+				|NN const iirex_node *node
+QRS	|bool	|iirex_check_cuts					\
+				|NN RExC_state_t *pRExC_state		\
+				|U32 id
+QRS	|I32	|iirex_checked_jump					\
+				|NN RExC_state_t *pRExC_state		\
+				|regnode_offset from			\
+				|regnode_offset to			\
+				|I32 min				\
+				|I32 max
+QS	|void	|iirex_check_fold_classes_locale			\
+				|NN RExC_state_t *pRExC_state
+QS	|void	|iirex_check_lookbehinds				\
+				|NN RExC_state_t *pRExC_state
+QS	|void	|iirex_check_posix					\
+				|NN RExC_state_t *pRExC_state		\
+				|NN const char * const s		\
+				|NULLOK const char * const close
+QS	|void	|iirex_check_regex_set_complement			\
+				|NN RExC_state_t *pRExC_state		\
+				|NN SV *set
+QRS	|bool	|iirex_class_literal					\
+				|NN RExC_state_t *pRExC_state		\
+				|NN SV *set				\
+				|NN UV *value
+QST	|void	|iirex_close	|NN RExC_state_t *state
+QS	|void	|iirex_compile_tree					\
+				|NN RExC_state_t *pRExC_state
+QRS	|bool	|iirex_costly_start					\
+				|NN RExC_state_t *pRExC_state
+QRST	|bool	|iirex_distinct_trie_words				\
+				|NN const struct iirex_tree *tree	\
+				|NN const iirex_node *a 		\
+				|NN const iirex_node *b 		\
+				|U8 family
+QS	|void	|iirex_drop_empty_group 				\
+				|NN RExC_state_t *pRExC_state		\
+				|NN iirex_node *group			\
+				|U32 group_id
+QRS	|iirex_fragment|iirex_emit					\
+				|NN RExC_state_t *pRExC_state		\
+				|U32 id 				\
+				|NN iirex_layout *layout
+QS	|void	|iirex_emit_anyof					\
+				|NN RExC_state_t *pRExC_state		\
+				|NN const resolved_regclass *resolved	\
+				|bool specialize			\
+				|bool can_fail
+QRS	|iirex_fragment|iirex_emit_atom 				\
+				|NN RExC_state_t *pRExC_state		\
+				|U32 id 				\
+				|NN iirex_layout *layout		\
+				|bool looped
+QRS	|iirex_fragment|iirex_emit_conditional				\
+				|NN RExC_state_t *pRExC_state		\
+				|U32 id 				\
+				|NN iirex_layout *layout
+QRS	|iirex_fragment|iirex_emit_condition_test			\
+				|NN RExC_state_t *pRExC_state		\
+				|U32 id 				\
+				|NN iirex_layout *layout
+QRS	|iirex_fragment|iirex_emit_exact_run				\
+				|NN RExC_state_t *pRExC_state		\
+				|NN const U8 *text			\
+				|STRLEN bytes
+QRS	|iirex_fragment|iirex_emit_fold_class_run			\
+				|NN RExC_state_t *pRExC_state		\
+				|NN const iirex_node *node
+QS	|iirex_fragment|iirex_emit_group				\
+				|NN RExC_state_t *pRExC_state		\
+				|U32 id 				\
+				|NN iirex_layout *layout
+QRS	|regnode_offset|iirex_emit_loop_head				\
+				|NN RExC_state_t *pRExC_state		\
+				|U32 id 				\
+				|U8 repeat_op				\
+				|U32 min				\
+				|U32 max				\
+				|bool flag_loop 			\
+				|NN regnode_offset *long_exit
+QRS	|regnode_offset|iirex_emit_loop_tail				\
+				|NN RExC_state_t *pRExC_state		\
+				|U32 id 				\
+				|NN iirex_layout *layout		\
+				|U8 repeat_op				\
+				|U32 max				\
+				|regnode_offset repeat			\
+				|regnode_offset long_exit		\
+				|regnode_offset body_last
+QS	|regnode_offset|iirex_emit_node 				\
+				|NN RExC_state_t *pRExC_state		\
+				|U8 op					\
+				|STRLEN extra
+QS	|void	|iirex_emit_partial_tries				\
+				|NN RExC_state_t *pRExC_state		\
+				|NN const iirex_layout *layout		\
+				|U32 pending				\
+				|U32 after				\
+				|regnode_offset start			\
+				|regnode_offset branch			\
+				|regnode_offset end
+QS	|void	|iirex_emit_program					\
+				|NN RExC_state_t *pRExC_state
+QRS	|iirex_fragment|iirex_emit_script_run				\
+				|NN RExC_state_t *pRExC_state		\
+				|U32 id 				\
+				|NN iirex_layout *layout
+QRS	|iirex_fragment|iirex_emit_sequence				\
+				|NN RExC_state_t *pRExC_state		\
+				|U32 id 				\
+				|NN iirex_layout *layout
+QRS	|regnode_offset|iirex_emit_set					\
+				|NN RExC_state_t *pRExC_state		\
+				|NN SV *set
+QRS	|bool	|iirex_emit_special_set 				\
+				|NN RExC_state_t *pRExC_state		\
+				|NN const resolved_regclass *resolved	\
+				|NULLOK SV *set 			\
+				|NULLOK SV *utf8_only			\
+				|U8 flags				\
+				|bool depends				\
+				|bool can_fail
+QRS	|iirex_fragment|iirex_emit_subpattern				\
+				|NN RExC_state_t *pRExC_state		\
+				|U32 id 				\
+				|NN iirex_layout *layout
+QS	|void	|iirex_emit_verb|NN RExC_state_t *pRExC_state		\
+				|NN const iirex_node *node
+QRS	|U16	|iirex_encode_folded_point				\
+				|UV value				\
+				|bool utf8				\
+				|NN U8 *text				\
+				|NN U16 *opcode
+QRS	|const U32 *|iirex_find_cache_bars				\
+				|NN const struct iirex_tree *tree
+QRST	|U32	|iirex_folding_rules					\
+				|U32 flags
+QRST	|I32	|iirex_forward_call_target				\
+				|NN const RExC_state_t *pRExC_state	\
+				|NN const iirex_node *call
+QRS	|U8	|iirex_group_loop_flags 				\
+				|NN const regnode *body
+QS	|void	|iirex_index_captures					\
+				|NN RExC_state_t *pRExC_state
+QRS	|SSize_t|iirex_install_search					\
+				|NN RExC_state_t *pRExC_state
+QRS	|SV *	|iirex_interpolated_set 				\
+				|NN RExC_state_t *pRExC_state		\
+				|const U32 set_flags			\
+				|NN I32 *flagp				\
+				|U32 depth
+QRST	|bool	|iirex_is_plain_group					\
+				|NN const iirex_node *node
+QS	|void	|iirex_link	|NN RExC_state_t *pRExC_state		\
+				|regnode_offset from			\
+				|regnode_offset to
+QRS	|U8	|iirex_literal_opcode					\
+				|NN const struct iirex_tree *tree	\
+				|NN const iirex_node *node
+QRS	|U32	|iirex_literal_space					\
+				|NN RExC_state_t *pRExC_state		\
+				|U16 len
+QS	|void	|iirex_move_cuts|NN RExC_state_t *pRExC_state
+QST	|void	|iirex_move_leaf|NN iirex_node *to			\
+				|NN const iirex_node *from
+QRS	|SV *	|iirex_named_captures					\
+				|NN RExC_state_t *pRExC_state		\
+				|NN SV *name
+QS	|void	|iirex_normalize_literals				\
+				|NN RExC_state_t *pRExC_state
+QS	|void	|iirex_note_group_uses					\
+				|NN RExC_state_t *pRExC_state
+QST	|void	|iirex_note_unicode_promotion				\
+				|NN RExC_state_t *pRExC_state
+QRST	|bool	|iirex_one_character_op 				\
+				|NN const regnode *node
+QS	|iirex_node *|iirex_open|NN RExC_state_t *pRExC_state		\
+				|enum iirex_kind kind			\
+				|NN const char *start
+QRS	|iirex_node *|iirex_open_capture				\
+				|NN RExC_state_t *pRExC_state		\
+				|NN const char *start			\
+				|NULLOK SV *name
+QS	|void	|iirex_parse	|NN RExC_state_t *pRExC_state		\
+				|NULLOK SV *output
+QRS	|I32	|iirex_parse_arms					\
+				|NN RExC_state_t *pRExC_state		\
+				|NN iirex_node *group			\
+				|U32 depth				\
+				|UV limit
+QRS	|I32	|iirex_parse_atom					\
+				|NN RExC_state_t *pRExC_state		\
+				|U32 depth				\
+				|UV limit				\
+				|NN const char *piece_start
+QS	|void	|iirex_parse_backref					\
+				|NN RExC_state_t *pRExC_state
+QRS	|bool	|iirex_parse_call					\
+				|NN RExC_state_t *pRExC_state		\
+				|NN const char *start
+QS	|I32	|iirex_parse_choice					\
+				|NN RExC_state_t *pRExC_state		\
+				|enum iirex_kind kind			\
+				|U32 depth				\
+				|UV limit
+QS	|void	|iirex_parse_class					\
+				|NN RExC_state_t *pRExC_state		\
+				|U32 depth				\
+				|bool stop_at_1
+QS	|void	|iirex_parse_codepoint					\
+				|NN RExC_state_t *pRExC_state
+QRS	|enum iirex_predicate|iirex_parse_condition			\
+				|NN RExC_state_t *pRExC_state		\
+				|NN SV **name				\
+				|NN U32 *capture			\
+				|NN U32 *reference_end
+QRS	|I32	|iirex_parse_eval					\
+				|NN RExC_state_t *pRExC_state		\
+				|NN const char *start			\
+				|enum iirex_eval_mode mode		\
+				|bool optimistic
+QRST	|enum iirex_eval_mode|iirex_parse_eval_mode			\
+				|NN const char *start			\
+				|NN const char *end			\
+				|NN bool *optimistic
+QRST	|enum iirex_group_prefix|iirex_parse_group_prefix		\
+				|NN const char **cursor 		\
+				|NN const char *end
+QS	|void	|iirex_parse_inline_flags				\
+				|NN RExC_state_t *pRExC_state
+QRS	|I32	|iirex_parse_literal					\
+				|NN RExC_state_t *pRExC_state
+QRS	|bool	|iirex_parse_literal_escape				\
+				|NN RExC_state_t *pRExC_state
+QS	|void	|iirex_parse_named_backref				\
+				|NN RExC_state_t *pRExC_state		\
+				|NN const char *start			\
+				|char close
+QRS	|bool	|iirex_parse_opening					\
+				|NN RExC_state_t *pRExC_state		\
+				|U32 depth				\
+				|NN iirex_group_opening *opening
+QRS	|bool	|iirex_parse_position					\
+				|NN RExC_state_t *pRExC_state
+QRS	|I32	|iirex_parse_quantifier 				\
+				|NN RExC_state_t *pRExC_state		\
+				|NN iirex_node *node			\
+				|I32 flags				\
+				|NN const char *piece_start
+QS	|void	|iirex_parse_regex_set					\
+				|NN RExC_state_t *pRExC_state		\
+				|NN const char *start			\
+				|U32 depth
+QRS	|bool	|iirex_parse_shorthand					\
+				|NN RExC_state_t *pRExC_state
+QS	|bool	|iirex_parse_verb					\
+				|NN RExC_state_t *pRExC_state		\
+				|NN const char *start
+QRS	|bool	|iirex_partial_tries_enabled				\
+				|NN RExC_state_t *pRExC_state
+QRST	|U8	|iirex_partial_trie_type				\
+				|NN const struct iirex_tree *tree	\
+				|U32 arm
+QS	|void	|iirex_plan_partial_tries				\
+				|NN RExC_state_t *pRExC_state
+QS	|void	|iirex_plan_set |NN SV *set				\
+				|NN struct regclass_plan *plan
+QST	|void	|iirex_promote_pattern					\
+				|NN RExC_state_t *pRExC_state
+QST	|void	|iirex_reference_position				\
+				|NN RExC_state_t *pRExC_state		\
+				|U32 offset
+QS	|void	|iirex_relay_exits					\
+				|NN RExC_state_t *pRExC_state		\
+				|NN iirex_layout *layout		\
+				|NN iirex_node * const *nodes		\
+				|U32 first				\
+				|U32 after				\
+				|bool nested
+QRST	|U8	|iirex_repeat_opcode					\
+				|NN const struct iirex_tree *tree	\
+				|U32 id 				\
+				|U32 min				\
+				|U32 max
+QRS	|bool	|iirex_reuse_upgraded					\
+				|NN const RExC_state_t *pRExC_state	\
+				|NN REGEXP *old_re
+QRST	|bool	|iirex_runs_strict_code 				\
+				|NN const RExC_state_t *pRExC_state
+QS	|void	|iirex_save_any_character				\
+				|NN RExC_state_t *pRExC_state		\
+				|NN const char *start
+QS	|void	|iirex_save_class_choices				\
+				|NN RExC_state_t *pRExC_state		\
+				|NN const char *start			\
+				|NN const resolved_regclass *resolved
+QS	|void	|iirex_save_class_exclusion				\
+				|NN RExC_state_t *pRExC_state		\
+				|NN const char *start			\
+				|NN AV *sequences
+QS	|void	|iirex_save_class_sequence				\
+				|NN RExC_state_t *pRExC_state		\
+				|NN const char *start			\
+				|NN AV *sequence
+QS	|void	|iirex_save_class_set					\
+				|NN RExC_state_t *pRExC_state		\
+				|NN const char *start			\
+				|NN const resolved_regclass *resolved	\
+				|bool is_letter
+QS	|void	|iirex_save_codepoint					\
+				|NN RExC_state_t *pRExC_state		\
+				|NN const char *start			\
+				|NN const char *end			\
+				|UV value
+QS	|void	|iirex_save_folded_codepoint				\
+				|NN RExC_state_t *pRExC_state		\
+				|NN const char *start			\
+				|NN const char *end			\
+				|UV value
+QS	|void	|iirex_save_literal					\
+				|NN RExC_state_t *pRExC_state		\
+				|NN const char *token			\
+				|NN const char *literal 		\
+				|U16 len				\
+				|NN const char *end			\
+				|U8 op
+QS	|void	|iirex_save_literal_point				\
+				|NN RExC_state_t *pRExC_state		\
+				|NN const char *start			\
+				|NN const char *end			\
+				|UV value				\
+				|U8 op					\
+				|enum iirex_literal_form form
+QS	|void	|iirex_save_posix					\
+				|NN RExC_state_t *pRExC_state		\
+				|NN const char *start			\
+				|NN const char *end			\
+				|int namedclass
+QS	|void	|iirex_save_regex_set_chars				\
+				|NN RExC_state_t *pRExC_state		\
+				|NN const char *start			\
+				|NN SV *codepoints
+QS	|void	|iirex_save_regex_set_choices				\
+				|NN RExC_state_t *pRExC_state		\
+				|NN const char *start			\
+				|NN SV *set
+QS	|U32	|iirex_save_set |NN RExC_state_t *pRExC_state		\
+				|NN const char *start			\
+				|NN const resolved_regclass *resolved
+QRS	|bool	|iirex_scan_literal_escape				\
+				|NN RExC_state_t *pRExC_state		\
+				|NN const char *start			\
+				|NN UV *codepoint			\
+				|NN const char **after
+QRS	|U8	|iirex_select_exact_set 				\
+				|NN RExC_state_t *pRExC_state		\
+				|NN const resolved_regclass *resolved	\
+				|NN UV *value
+QRST	|int	|iirex_shorthand_class					\
+				|U8 letter
+QRS	|bool	|iirex_simple_steps					\
+				|NN const regnode *node 		\
+				|const bool inner			\
+				|NN bool *same_utf8			\
+				|NN U32 *least
+QS	|void	|iirex_subpattern_captures				\
+				|NN RExC_state_t *pRExC_state		\
+				|regnode_offset start			\
+				|NN const iirex_node *node
+QS	|void	|iirex_upgrade_class					\
+				|NN RExC_state_t *pRExC_state		\
+				|NN iirex_node *node
+QS	|void	|iirex_upgrade_pattern					\
+				|NN RExC_state_t *pRExC_state
+QRST	|const char *|iirex_word_end					\
+				|NN const char *p			\
+				|NN const char *end
+QS	|void	|iirex_write_set|NN regnode *out			\
+				|NN SV *set				\
+				|NN const struct regclass_plan *plan
 ERST	|bool	|is_generated_p |NN const char * const flags		\
 				|NN const char * const p		\
 				|NN const char * const e
@@ -6303,404 +6701,6 @@ ES	|void	|note_group_use |NN RExC_state_t *pRExC_state		\
 				|I32 from				\
 				|I32 to 				\
 				|U32 end
-QS	|void	|nurex_apply_cut_rule					\
-				|NN RExC_state_t *pRExC_state
-QRST	|U8	|nurex_arm_trie_type					\
-				|NN const struct nurex_tree *tree	\
-				|U32 arm
-QRST	|bool	|nurex_bars_cache					\
-				|NN const nurex_node *node
-QS	|void	|nurex_begin	|NN RExC_state_t *pRExC_state
-QS	|void	|nurex_bind_references					\
-				|NN RExC_state_t *pRExC_state
-QRST	|bool	|nurex_cacheable_loop					\
-				|NN const struct nurex_tree *tree	\
-				|NN const nurex_layout *layout		\
-				|U32 id
-QRS	|bool	|nurex_calls_reach_cut					\
-				|NN RExC_state_t *pRExC_state
-QRS	|U32	|nurex_capture_operand					\
-				|NN RExC_state_t *pRExC_state		\
-				|NN const nurex_node *node
-QRS	|bool	|nurex_check_cuts					\
-				|NN RExC_state_t *pRExC_state		\
-				|U32 id
-QRS	|I32	|nurex_checked_jump					\
-				|NN RExC_state_t *pRExC_state		\
-				|regnode_offset from			\
-				|regnode_offset to			\
-				|I32 min				\
-				|I32 max
-QS	|void	|nurex_check_fold_classes_locale			\
-				|NN RExC_state_t *pRExC_state
-QS	|void	|nurex_check_lookbehinds				\
-				|NN RExC_state_t *pRExC_state
-QS	|void	|nurex_check_posix					\
-				|NN RExC_state_t *pRExC_state		\
-				|NN const char * const s		\
-				|NULLOK const char * const close
-QS	|void	|nurex_check_regex_set_complement			\
-				|NN RExC_state_t *pRExC_state		\
-				|NN SV *set
-QRS	|bool	|nurex_class_literal					\
-				|NN RExC_state_t *pRExC_state		\
-				|NN SV *set				\
-				|NN UV *value
-QST	|void	|nurex_close	|NN RExC_state_t *state
-QS	|void	|nurex_compile_tree					\
-				|NN RExC_state_t *pRExC_state
-QRS	|bool	|nurex_costly_start					\
-				|NN RExC_state_t *pRExC_state
-QRST	|bool	|nurex_distinct_trie_words				\
-				|NN const struct nurex_tree *tree	\
-				|NN const nurex_node *a 		\
-				|NN const nurex_node *b 		\
-				|U8 family
-QS	|void	|nurex_drop_empty_group 				\
-				|NN RExC_state_t *pRExC_state		\
-				|NN nurex_node *group			\
-				|U32 group_id
-QRS	|nurex_fragment|nurex_emit					\
-				|NN RExC_state_t *pRExC_state		\
-				|U32 id 				\
-				|NN nurex_layout *layout
-QS	|void	|nurex_emit_anyof					\
-				|NN RExC_state_t *pRExC_state		\
-				|NN const resolved_regclass *resolved	\
-				|bool specialize			\
-				|bool can_fail
-QRS	|nurex_fragment|nurex_emit_atom 				\
-				|NN RExC_state_t *pRExC_state		\
-				|U32 id 				\
-				|NN nurex_layout *layout		\
-				|bool looped
-QRS	|nurex_fragment|nurex_emit_conditional				\
-				|NN RExC_state_t *pRExC_state		\
-				|U32 id 				\
-				|NN nurex_layout *layout
-QRS	|nurex_fragment|nurex_emit_condition_test			\
-				|NN RExC_state_t *pRExC_state		\
-				|U32 id 				\
-				|NN nurex_layout *layout
-QRS	|nurex_fragment|nurex_emit_exact_run				\
-				|NN RExC_state_t *pRExC_state		\
-				|NN const U8 *text			\
-				|STRLEN bytes
-QRS	|nurex_fragment|nurex_emit_fold_class_run			\
-				|NN RExC_state_t *pRExC_state		\
-				|NN const nurex_node *node
-QS	|nurex_fragment|nurex_emit_group				\
-				|NN RExC_state_t *pRExC_state		\
-				|U32 id 				\
-				|NN nurex_layout *layout
-QRS	|regnode_offset|nurex_emit_loop_head				\
-				|NN RExC_state_t *pRExC_state		\
-				|U32 id 				\
-				|U8 repeat_op				\
-				|U32 min				\
-				|U32 max				\
-				|bool flag_loop 			\
-				|NN regnode_offset *long_exit
-QRS	|regnode_offset|nurex_emit_loop_tail				\
-				|NN RExC_state_t *pRExC_state		\
-				|U32 id 				\
-				|NN nurex_layout *layout		\
-				|U8 repeat_op				\
-				|U32 max				\
-				|regnode_offset repeat			\
-				|regnode_offset long_exit		\
-				|regnode_offset body_last
-QS	|regnode_offset|nurex_emit_node 				\
-				|NN RExC_state_t *pRExC_state		\
-				|U8 op					\
-				|STRLEN extra
-QS	|void	|nurex_emit_partial_tries				\
-				|NN RExC_state_t *pRExC_state		\
-				|NN const nurex_layout *layout		\
-				|U32 pending				\
-				|U32 after				\
-				|regnode_offset start			\
-				|regnode_offset branch			\
-				|regnode_offset end
-QS	|void	|nurex_emit_program					\
-				|NN RExC_state_t *pRExC_state
-QRS	|nurex_fragment|nurex_emit_script_run				\
-				|NN RExC_state_t *pRExC_state		\
-				|U32 id 				\
-				|NN nurex_layout *layout
-QRS	|nurex_fragment|nurex_emit_sequence				\
-				|NN RExC_state_t *pRExC_state		\
-				|U32 id 				\
-				|NN nurex_layout *layout
-QRS	|regnode_offset|nurex_emit_set					\
-				|NN RExC_state_t *pRExC_state		\
-				|NN SV *set
-QRS	|bool	|nurex_emit_special_set 				\
-				|NN RExC_state_t *pRExC_state		\
-				|NN const resolved_regclass *resolved	\
-				|NULLOK SV *set 			\
-				|NULLOK SV *utf8_only			\
-				|U8 flags				\
-				|bool depends				\
-				|bool can_fail
-QRS	|nurex_fragment|nurex_emit_subpattern				\
-				|NN RExC_state_t *pRExC_state		\
-				|U32 id 				\
-				|NN nurex_layout *layout
-QS	|void	|nurex_emit_verb|NN RExC_state_t *pRExC_state		\
-				|NN const nurex_node *node
-QRS	|U16	|nurex_encode_folded_point				\
-				|UV value				\
-				|bool utf8				\
-				|NN U8 *text				\
-				|NN U16 *opcode
-QRS	|const U32 *|nurex_find_cache_bars				\
-				|NN const struct nurex_tree *tree
-QRST	|U32	|nurex_folding_rules					\
-				|U32 flags
-QRST	|I32	|nurex_forward_call_target				\
-				|NN const RExC_state_t *pRExC_state	\
-				|NN const nurex_node *call
-QRS	|U8	|nurex_group_loop_flags 				\
-				|NN const regnode *body
-QS	|void	|nurex_index_captures					\
-				|NN RExC_state_t *pRExC_state
-QRS	|SSize_t|nurex_install_search					\
-				|NN RExC_state_t *pRExC_state
-QRS	|SV *	|nurex_interpolated_set 				\
-				|NN RExC_state_t *pRExC_state		\
-				|const U32 set_flags			\
-				|NN I32 *flagp				\
-				|U32 depth
-QRST	|bool	|nurex_is_plain_group					\
-				|NN const nurex_node *node
-QS	|void	|nurex_link	|NN RExC_state_t *pRExC_state		\
-				|regnode_offset from			\
-				|regnode_offset to
-QRS	|U8	|nurex_literal_opcode					\
-				|NN const struct nurex_tree *tree	\
-				|NN const nurex_node *node
-QRS	|U32	|nurex_literal_space					\
-				|NN RExC_state_t *pRExC_state		\
-				|U16 len
-QS	|void	|nurex_move_cuts|NN RExC_state_t *pRExC_state
-QST	|void	|nurex_move_leaf|NN nurex_node *to			\
-				|NN const nurex_node *from
-QRS	|SV *	|nurex_named_captures					\
-				|NN RExC_state_t *pRExC_state		\
-				|NN SV *name
-QS	|void	|nurex_normalize_literals				\
-				|NN RExC_state_t *pRExC_state
-QS	|void	|nurex_note_group_uses					\
-				|NN RExC_state_t *pRExC_state
-QST	|void	|nurex_note_unicode_promotion				\
-				|NN RExC_state_t *pRExC_state
-QRST	|bool	|nurex_one_character_op 				\
-				|NN const regnode *node
-QS	|nurex_node *|nurex_open|NN RExC_state_t *pRExC_state		\
-				|enum nurex_kind kind			\
-				|NN const char *start
-QRS	|nurex_node *|nurex_open_capture				\
-				|NN RExC_state_t *pRExC_state		\
-				|NN const char *start			\
-				|NULLOK SV *name
-QS	|void	|nurex_parse	|NN RExC_state_t *pRExC_state		\
-				|NULLOK SV *output
-QRS	|I32	|nurex_parse_arms					\
-				|NN RExC_state_t *pRExC_state		\
-				|NN nurex_node *group			\
-				|U32 depth				\
-				|UV limit
-QRS	|I32	|nurex_parse_atom					\
-				|NN RExC_state_t *pRExC_state		\
-				|U32 depth				\
-				|UV limit				\
-				|NN const char *piece_start
-QS	|void	|nurex_parse_backref					\
-				|NN RExC_state_t *pRExC_state
-QRS	|bool	|nurex_parse_call					\
-				|NN RExC_state_t *pRExC_state		\
-				|NN const char *start
-QS	|I32	|nurex_parse_choice					\
-				|NN RExC_state_t *pRExC_state		\
-				|enum nurex_kind kind			\
-				|U32 depth				\
-				|UV limit
-QS	|void	|nurex_parse_class					\
-				|NN RExC_state_t *pRExC_state		\
-				|U32 depth				\
-				|bool stop_at_1
-QS	|void	|nurex_parse_codepoint					\
-				|NN RExC_state_t *pRExC_state
-QRS	|enum nurex_predicate|nurex_parse_condition			\
-				|NN RExC_state_t *pRExC_state		\
-				|NN SV **name				\
-				|NN U32 *capture			\
-				|NN U32 *reference_end
-QRS	|I32	|nurex_parse_eval					\
-				|NN RExC_state_t *pRExC_state		\
-				|NN const char *start			\
-				|enum nurex_eval_mode mode		\
-				|bool optimistic
-QRST	|enum nurex_eval_mode|nurex_parse_eval_mode			\
-				|NN const char *start			\
-				|NN const char *end			\
-				|NN bool *optimistic
-QRST	|enum nurex_group_prefix|nurex_parse_group_prefix		\
-				|NN const char **cursor 		\
-				|NN const char *end
-QS	|void	|nurex_parse_inline_flags				\
-				|NN RExC_state_t *pRExC_state
-QRS	|I32	|nurex_parse_literal					\
-				|NN RExC_state_t *pRExC_state
-QRS	|bool	|nurex_parse_literal_escape				\
-				|NN RExC_state_t *pRExC_state
-QS	|void	|nurex_parse_named_backref				\
-				|NN RExC_state_t *pRExC_state		\
-				|NN const char *start			\
-				|char close
-QRS	|bool	|nurex_parse_opening					\
-				|NN RExC_state_t *pRExC_state		\
-				|U32 depth				\
-				|NN nurex_group_opening *opening
-QRS	|bool	|nurex_parse_position					\
-				|NN RExC_state_t *pRExC_state
-QRS	|I32	|nurex_parse_quantifier 				\
-				|NN RExC_state_t *pRExC_state		\
-				|NN nurex_node *node			\
-				|I32 flags				\
-				|NN const char *piece_start
-QS	|void	|nurex_parse_regex_set					\
-				|NN RExC_state_t *pRExC_state		\
-				|NN const char *start			\
-				|U32 depth
-QRS	|bool	|nurex_parse_shorthand					\
-				|NN RExC_state_t *pRExC_state
-QS	|bool	|nurex_parse_verb					\
-				|NN RExC_state_t *pRExC_state		\
-				|NN const char *start
-QRS	|bool	|nurex_partial_tries_enabled				\
-				|NN RExC_state_t *pRExC_state
-QRST	|U8	|nurex_partial_trie_type				\
-				|NN const struct nurex_tree *tree	\
-				|U32 arm
-QS	|void	|nurex_plan_partial_tries				\
-				|NN RExC_state_t *pRExC_state
-QS	|void	|nurex_plan_set |NN SV *set				\
-				|NN struct regclass_plan *plan
-QST	|void	|nurex_promote_pattern					\
-				|NN RExC_state_t *pRExC_state
-QST	|void	|nurex_reference_position				\
-				|NN RExC_state_t *pRExC_state		\
-				|U32 offset
-QS	|void	|nurex_relay_exits					\
-				|NN RExC_state_t *pRExC_state		\
-				|NN nurex_layout *layout		\
-				|NN nurex_node * const *nodes		\
-				|U32 first				\
-				|U32 after				\
-				|bool nested
-QRST	|U8	|nurex_repeat_opcode					\
-				|NN const struct nurex_tree *tree	\
-				|U32 id 				\
-				|U32 min				\
-				|U32 max
-QRS	|bool	|nurex_reuse_upgraded					\
-				|NN const RExC_state_t *pRExC_state	\
-				|NN REGEXP *old_re
-QRST	|bool	|nurex_runs_strict_code 				\
-				|NN const RExC_state_t *pRExC_state
-QS	|void	|nurex_save_any_character				\
-				|NN RExC_state_t *pRExC_state		\
-				|NN const char *start
-QS	|void	|nurex_save_class_choices				\
-				|NN RExC_state_t *pRExC_state		\
-				|NN const char *start			\
-				|NN const resolved_regclass *resolved
-QS	|void	|nurex_save_class_exclusion				\
-				|NN RExC_state_t *pRExC_state		\
-				|NN const char *start			\
-				|NN AV *sequences
-QS	|void	|nurex_save_class_sequence				\
-				|NN RExC_state_t *pRExC_state		\
-				|NN const char *start			\
-				|NN AV *sequence
-QS	|void	|nurex_save_class_set					\
-				|NN RExC_state_t *pRExC_state		\
-				|NN const char *start			\
-				|NN const resolved_regclass *resolved	\
-				|bool is_letter
-QS	|void	|nurex_save_codepoint					\
-				|NN RExC_state_t *pRExC_state		\
-				|NN const char *start			\
-				|NN const char *end			\
-				|UV value
-QS	|void	|nurex_save_folded_codepoint				\
-				|NN RExC_state_t *pRExC_state		\
-				|NN const char *start			\
-				|NN const char *end			\
-				|UV value
-QS	|void	|nurex_save_literal					\
-				|NN RExC_state_t *pRExC_state		\
-				|NN const char *token			\
-				|NN const char *literal 		\
-				|U16 len				\
-				|NN const char *end			\
-				|U8 op
-QS	|void	|nurex_save_literal_point				\
-				|NN RExC_state_t *pRExC_state		\
-				|NN const char *start			\
-				|NN const char *end			\
-				|UV value				\
-				|U8 op					\
-				|enum nurex_literal_form form
-QS	|void	|nurex_save_posix					\
-				|NN RExC_state_t *pRExC_state		\
-				|NN const char *start			\
-				|NN const char *end			\
-				|int namedclass
-QS	|void	|nurex_save_regex_set_chars				\
-				|NN RExC_state_t *pRExC_state		\
-				|NN const char *start			\
-				|NN SV *codepoints
-QS	|void	|nurex_save_regex_set_choices				\
-				|NN RExC_state_t *pRExC_state		\
-				|NN const char *start			\
-				|NN SV *set
-QS	|U32	|nurex_save_set |NN RExC_state_t *pRExC_state		\
-				|NN const char *start			\
-				|NN const resolved_regclass *resolved
-QRS	|bool	|nurex_scan_literal_escape				\
-				|NN RExC_state_t *pRExC_state		\
-				|NN const char *start			\
-				|NN UV *codepoint			\
-				|NN const char **after
-QRS	|U8	|nurex_select_exact_set 				\
-				|NN RExC_state_t *pRExC_state		\
-				|NN const resolved_regclass *resolved	\
-				|NN UV *value
-QRST	|int	|nurex_shorthand_class					\
-				|U8 letter
-QRS	|bool	|nurex_simple_steps					\
-				|NN const regnode *node 		\
-				|const bool inner			\
-				|NN bool *same_utf8			\
-				|NN U32 *least
-QS	|void	|nurex_subpattern_captures				\
-				|NN RExC_state_t *pRExC_state		\
-				|regnode_offset start			\
-				|NN const nurex_node *node
-QS	|void	|nurex_upgrade_class					\
-				|NN RExC_state_t *pRExC_state		\
-				|NN nurex_node *node
-QS	|void	|nurex_upgrade_pattern					\
-				|NN RExC_state_t *pRExC_state
-QRST	|const char *|nurex_word_end					\
-				|NN const char *p			\
-				|NN const char *end
-QS	|void	|nurex_write_set|NN regnode *out			\
-				|NN SV *set				\
-				|NN const struct regclass_plan *plan
 ES	|U8	|optimize_regclass						\
 				|NN RExC_state_t *pRExC_state			\
 				|NULLOK SV *cp_list				\
@@ -6735,7 +6735,7 @@ ES	|SV *	|parse_uniprop_string					\
 				|const STRLEN level			\
 				|NULLOK SV *deprecated_msg		\
 				|const U32 tolerance_flags		\
-				|const bool nurex
+				|const bool iirex
 QS	|void	|populate_regclass					\
 				|NN RExC_state_t *pRExC_state		\
 				|NN regnode *node			\
@@ -6906,12 +6906,12 @@ ES	|void	|ssc_finalize	|NN RExC_state_t *pRExC_state		\
 ES	|void	|warn_ignored_keeps					\
 				|NN RExC_state_t *pRExC_state
 # if defined(DEBUGGING)
-QS	|void	|nurex_cursor	|NN RExC_state_t *pRExC_state		\
+QS	|void	|iirex_cursor	|NN RExC_state_t *pRExC_state		\
 				|U32 id 				\
 				|NN const char *action
-QS	|void	|nurex_dump_tree|NN RExC_state_t *pRExC_state		\
+QS	|void	|iirex_dump_tree|NN RExC_state_t *pRExC_state		\
 				|NN const char *source
-QST	|void	|nurex_note_spelling					\
+QST	|void	|iirex_note_spelling					\
 				|NN RExC_state_t *state 		\
 				|NN const char *start			\
 				|NN const char *end			\
@@ -6943,6 +6943,88 @@ QRS	|bool	|anyof_matches	|NN AV *av				\
 				|NULLOK SV *locale
 # endif
 #endif /* defined(PERL_IN_REGCOMP_C) */
+#if defined(PERL_IN_REGCOMP_C) ||               \
+    defined(PERL_IN_REGCOMP_IIREX_ANALYZE_C) || \
+    defined(PERL_IN_REGCOMP_IIREX_REWRITE_C)
+QRi	|iirex_node *|iirex_alloc_node					\
+				|NN struct iirex_tree *tree
+QTi	|void	|iirex_append_child					\
+				|NN iirex_node *parent			\
+				|NN iirex_node *node
+QRTi	|iirex_arm|iirex_arm_prefix					\
+				|NN iirex_node * const *nodes		\
+				|U32 arm
+QRTi	|bool	|iirex_ascii_fold					\
+				|NN const struct iirex_tree *tree	\
+				|NN const iirex_node *word
+QRTi	|bool	|iirex_can_merge_retries				\
+				|NN const struct iirex_tree *tree
+QRTi	|bool	|iirex_check_fits					\
+				|NN const struct iirex_tree *tree	\
+				|NN const iirex_literal_check *check
+QRi	|bool	|iirex_check_implies					\
+				|NN const struct iirex_tree *tree	\
+				|NN const iirex_literal_check *check	\
+				|NN const iirex_literal_check *wanted
+QRTi	|const char *|iirex_check_text					\
+				|NN const struct iirex_tree *tree	\
+				|NN const iirex_literal_check *check
+QRTi	|U32	|iirex_conditional_first_arm				\
+				|NN iirex_node * const *nodes		\
+				|U32 id
+QRTi	|bool	|iirex_contains_ss					\
+				|NN const char *text			\
+				|U16 len
+QRTi	|bool	|iirex_exact_character					\
+				|NN const struct iirex_tree *tree	\
+				|NN const iirex_node *node
+QRTi	|bool	|iirex_fixed_set|NN const resolved_regclass *set
+QRTi	|bool	|iirex_fold_class_joins 				\
+				|NN const iirex_node *node
+Qi	|void	|iirex_free_node_storage				\
+				|NN void *arg
+QRi	|bool	|iirex_grow_index					\
+				|NN struct iirex_tree *tree
+QRi	|bool	|iirex_in_fold	|NN const struct iirex_tree *tree	\
+				|NN const U8 *p 			\
+				|NN const U8 *end
+QRTi	|bool	|iirex_is_late_set					\
+				|NN const struct iirex_tree *tree	\
+				|NN const iirex_node *node
+QRTi	|bool	|iirex_is_lookbehind					\
+				|NN const iirex_node *node
+QRTi	|U32	|iirex_leaf_arm |NN iirex_node * const *nodes		\
+				|U32 arm				\
+				|U32 after
+QRTi	|bool	|iirex_needs_long_link					\
+				|NN iirex_node * const *nodes		\
+				|U32 id
+QRTi	|U32	|iirex_next_arm |NN iirex_node * const *nodes		\
+				|U32 arm				\
+				|U32 after				\
+				|bool nested
+QRTi	|bool	|iirex_plain_backref					\
+				|NN const struct iirex_tree *tree	\
+				|NN const iirex_node *node
+QRTi	|bool	|iirex_repeat_rewrite_atom				\
+				|NN const struct iirex_tree *tree	\
+				|NN const iirex_node *node
+QRTi	|bool	|iirex_sharp_s_pair					\
+				|U8 left				\
+				|U8 right
+QRTi	|bool	|iirex_simple_repeat					\
+				|NN const struct iirex_tree *tree	\
+				|NN const iirex_node *node
+QRTi	|U16	|iirex_trie_word_type					\
+				|NN const struct iirex_tree *tree	\
+				|NN const iirex_node *word
+# if defined(DEBUGGING)
+QRTi	|const char *|iirex_kind_name					\
+				|U16 kind
+# endif
+#endif /* defined(PERL_IN_REGCOMP_C) ||
+          defined(PERL_IN_REGCOMP_IIREX_ANALYZE_C) ||
+          defined(PERL_IN_REGCOMP_IIREX_REWRITE_C) */
 #if defined(PERL_IN_REGCOMP_C) || defined(PERL_IN_REGCOMP_INVLIST_C)
 Ep	|void	|populate_bitmap_from_invlist				\
 				|NN SV *invlist 			\
@@ -6955,88 +7037,6 @@ Ep	|void	|populate_invlist_from_bitmap				\
 				|NN SV **invlist			\
 				|const UV offset
 #endif
-#if defined(PERL_IN_REGCOMP_C) ||               \
-    defined(PERL_IN_REGCOMP_NUREX_ANALYZE_C) || \
-    defined(PERL_IN_REGCOMP_NUREX_REWRITE_C)
-QRi	|nurex_node *|nurex_alloc_node					\
-				|NN struct nurex_tree *tree
-QTi	|void	|nurex_append_child					\
-				|NN nurex_node *parent			\
-				|NN nurex_node *node
-QRTi	|nurex_arm|nurex_arm_prefix					\
-				|NN nurex_node * const *nodes		\
-				|U32 arm
-QRTi	|bool	|nurex_ascii_fold					\
-				|NN const struct nurex_tree *tree	\
-				|NN const nurex_node *word
-QRTi	|bool	|nurex_can_merge_retries				\
-				|NN const struct nurex_tree *tree
-QRTi	|bool	|nurex_check_fits					\
-				|NN const struct nurex_tree *tree	\
-				|NN const nurex_literal_check *check
-QRi	|bool	|nurex_check_implies					\
-				|NN const struct nurex_tree *tree	\
-				|NN const nurex_literal_check *check	\
-				|NN const nurex_literal_check *wanted
-QRTi	|const char *|nurex_check_text					\
-				|NN const struct nurex_tree *tree	\
-				|NN const nurex_literal_check *check
-QRTi	|U32	|nurex_conditional_first_arm				\
-				|NN nurex_node * const *nodes		\
-				|U32 id
-QRTi	|bool	|nurex_contains_ss					\
-				|NN const char *text			\
-				|U16 len
-QRTi	|bool	|nurex_exact_character					\
-				|NN const struct nurex_tree *tree	\
-				|NN const nurex_node *node
-QRTi	|bool	|nurex_fixed_set|NN const resolved_regclass *set
-QRTi	|bool	|nurex_fold_class_joins 				\
-				|NN const nurex_node *node
-Qi	|void	|nurex_free_node_storage				\
-				|NN void *arg
-QRi	|bool	|nurex_grow_index					\
-				|NN struct nurex_tree *tree
-QRi	|bool	|nurex_in_fold	|NN const struct nurex_tree *tree	\
-				|NN const U8 *p 			\
-				|NN const U8 *end
-QRTi	|bool	|nurex_is_late_set					\
-				|NN const struct nurex_tree *tree	\
-				|NN const nurex_node *node
-QRTi	|bool	|nurex_is_lookbehind					\
-				|NN const nurex_node *node
-QRTi	|U32	|nurex_leaf_arm |NN nurex_node * const *nodes		\
-				|U32 arm				\
-				|U32 after
-QRTi	|bool	|nurex_needs_long_link					\
-				|NN nurex_node * const *nodes		\
-				|U32 id
-QRTi	|U32	|nurex_next_arm |NN nurex_node * const *nodes		\
-				|U32 arm				\
-				|U32 after				\
-				|bool nested
-QRTi	|bool	|nurex_plain_backref					\
-				|NN const struct nurex_tree *tree	\
-				|NN const nurex_node *node
-QRTi	|bool	|nurex_repeat_rewrite_atom				\
-				|NN const struct nurex_tree *tree	\
-				|NN const nurex_node *node
-QRTi	|bool	|nurex_sharp_s_pair					\
-				|U8 left				\
-				|U8 right
-QRTi	|bool	|nurex_simple_repeat					\
-				|NN const struct nurex_tree *tree	\
-				|NN const nurex_node *node
-QRTi	|U16	|nurex_trie_word_type					\
-				|NN const struct nurex_tree *tree	\
-				|NN const nurex_node *word
-# if defined(DEBUGGING)
-QRTi	|const char *|nurex_kind_name					\
-				|U16 kind
-# endif
-#endif /* defined(PERL_IN_REGCOMP_C) ||
-          defined(PERL_IN_REGCOMP_NUREX_ANALYZE_C) ||
-          defined(PERL_IN_REGCOMP_NUREX_REWRITE_C) */
 #if defined(PERL_IN_REGCOMP_C) || defined(PERL_IN_REGEXEC_C) || \
     defined(PERL_IN_TOKE_C)
 ERp	|bool	|is_grapheme	|SPTR const U8 *strbeg			\
@@ -7090,6 +7090,955 @@ ES	|void	|regdump_intflags					\
 				|NULLOK const char *lead		\
 				|const U32 flags
 #endif /* defined(PERL_IN_REGCOMP_DEBUG_C) && defined(DEBUGGING) */
+#if defined(PERL_IN_REGCOMP_IIREX_ANALYZE_C)
+QRST	|bool	|iirex_acts_at_start					\
+				|NN const struct iirex_tree *tree	\
+				|NN const iirex_position *pos		\
+				|U32 root				\
+				|unsigned depth 			\
+				|NN U32 *budget
+QRS	|bool	|iirex_add_initial					\
+				|NN RExC_state_t *pRExC_state		\
+				|NN const iirex_node *node		\
+				|NN iirex_initials *initials
+QRS	|bool	|iirex_add_initials					\
+				|NN RExC_state_t *pRExC_state		\
+				|NN const iirex_position *pos		\
+				|U32 root				\
+				|NN iirex_initials *initials		\
+				|unsigned depth
+QRS	|iirex_word *|iirex_body_words					\
+				|NN const struct iirex_tree *tree
+QRST	|U32	|iirex_call_body|NN const struct iirex_tree *tree	\
+				|NN const iirex_node *call
+QS	|void	|iirex_call_cycles					\
+				|NN const struct iirex_tree *tree	\
+				|NN const U8 *skipped			\
+				|NN U32 *cycle
+QS	|void	|iirex_called_text					\
+				|NN struct iirex_tree *tree		\
+				|NN const iirex_width_entry *widths	\
+				|NN const bool *effects 		\
+				|U32 end
+QS	|void	|iirex_choose_literals					\
+				|NN const struct iirex_tree *tree	\
+				|NN const iirex_position *pos		\
+				|NN const iirex_width_entry *widths	\
+				|U32 first				\
+				|U32 end				\
+				|NN iirex_literal_check *checks
+QRST	|iirex_alternatives|iirex_collect_alternatives			\
+				|NN iirex_node * const *nodes		\
+				|U32 id
+QRS	|SV *	|iirex_collect_initials 				\
+				|NN RExC_state_t *pRExC_state		\
+				|NN const iirex_position *pos		\
+				|U32 root				\
+				|NN U32 *posixl
+QS	|void	|iirex_edge_runs|NN struct iirex_tree *tree		\
+				|NN const iirex_word *words		\
+				|NN const iirex_position *pos		\
+				|NULLOK const iirex_width_entry *widths \
+				|bool from_call
+QTi	|void	|iirex_first_add|NN reg_byte_set *set			\
+				|NN const reg_byte_set *more
+QTi	|void	|iirex_first_add_within 				\
+				|NN reg_byte_set *set			\
+				|NN const reg_byte_set *more		\
+				|NN const reg_byte_set *limit
+QST	|void	|iirex_first_close					\
+				|NN const struct iirex_tree *tree	\
+				|U32 id 				\
+				|NN const iirex_first_plan *plan	\
+				|NN iirex_first *sum
+QS	|void	|iirex_first_group					\
+				|NN const struct iirex_tree *tree	\
+				|NN const iirex_first_plan *plan	\
+				|U32 group
+QRTi	|bool	|iirex_first_is_empty					\
+				|NN const reg_byte_set *set
+QS	|void	|iirex_first_leaf					\
+				|NN const struct iirex_tree *tree	\
+				|U32 id 				\
+				|NN const iirex_first_plan *plan	\
+				|NN iirex_first *first
+QST	|void	|iirex_first_merge					\
+				|NN const struct iirex_tree *tree	\
+				|U32 parent				\
+				|U32 child				\
+				|NN const iirex_first_plan *plan	\
+				|NN iirex_first *sum			\
+				|NN const iirex_first *first
+QTi	|void	|iirex_first_never					\
+				|NN reg_byte_set *set			\
+				|NN const iirex_first *first		\
+				|NN const iirex_first_plan *plan
+QS	|void	|iirex_first_text					\
+				|NN const struct iirex_tree *tree	\
+				|NN const iirex_node *node		\
+				|NN const iirex_first_plan *plan	\
+				|NN reg_byte_set *take
+QRST	|U32	|iirex_fixed_columns					\
+				|NN const struct iirex_tree *tree	\
+				|U32 root				\
+				|NN const iirex_width_entry *widths	\
+				|NN U32 *base				\
+				|NN UV *columns
+QS	|void	|iirex_fold_checks					\
+				|NN struct iirex_tree *tree		\
+				|NN const iirex_position *pos		\
+				|U32 first				\
+				|U32 end				\
+				|NN iirex_literal_check *checks
+QRST	|SSize_t|iirex_gpos_farthest					\
+				|NN const struct iirex_tree *tree	\
+				|NN const U32 *owners			\
+				|NN const iirex_reach *first		\
+				|U32 groups				\
+				|NN iirex_reach *parts			\
+				|NN iirex_reach *called 		\
+				|NN iirex_reach *bodies
+QRST	|iirex_reach|iirex_gpos_repeat					\
+				|iirex_reach part			\
+				|U32 min				\
+				|U32 max
+QRST	|iirex_reach|iirex_gpos_round					\
+				|NN const struct iirex_tree *tree	\
+				|NN const U32 *owners			\
+				|NN const iirex_reach *first		\
+				|NULLOK const iirex_reach *called	\
+				|NN iirex_reach *parts			\
+				|NN iirex_reach *bodies
+QRST	|iirex_reach|iirex_gpos_sequence				\
+				|iirex_reach part			\
+				|iirex_reach rest
+QRS	|iirex_reach|iirex_gpos_start					\
+				|NN const struct iirex_tree *tree	\
+				|U32 id
+QRST	|bool	|iirex_has_byte_folds					\
+				|NN const iirex_node *node
+QRST	|bool	|iirex_identical_words					\
+				|NN const struct iirex_tree *tree	\
+				|NN const iirex_alternatives *group	\
+				|U16 type
+QRST	|bool	|iirex_is_loud	|NN const struct iirex_tree *tree	\
+				|NN const iirex_node *node		\
+				|NULLOK bool *other
+QST	|void	|iirex_keep_then_branches				\
+				|NN struct iirex_tree *tree
+QRST	|SSize_t|iirex_least_check					\
+				|NN const iirex_literal_check *checks	\
+				|iirex_width offset
+QRST	|U16	|iirex_least_start					\
+				|NN const iirex_width_entry *entry
+QRST	|bool	|iirex_literal_only					\
+				|NN const struct iirex_tree *tree
+QRST	|U32	|iirex_literal_prefix					\
+				|NN const struct iirex_tree *tree
+QRS	|iirex_width|iirex_literal_width				\
+				|NN const struct iirex_tree *tree	\
+				|NN const iirex_node *node
+QRST	|U32	|iirex_longest_run					\
+				|NN const UV *columns			\
+				|U32 count				\
+				|NN U32 *start
+QS	|void	|iirex_lookbehind_widths				\
+				|NN RExC_state_t *pRExC_state		\
+				|NN iirex_width_entry *memo
+QRS	|bool * |iirex_loud_nodes					\
+				|NN const struct iirex_tree *tree
+QST	|void	|iirex_mark_tails					\
+				|NN const struct iirex_tree *tree	\
+				|NN iirex_position *pos 		\
+				|bool multiline
+QS	|void	|iirex_measure_width					\
+				|NN struct iirex_tree *tree		\
+				|NN iirex_width_entry *memo		\
+				|U32 root				\
+				|bool lookbehind
+QRS	|SV *	|iirex_merge_initials					\
+				|NN SV *chars				\
+				|NN SV *buf
+QS	|iirex_literal_check *|iirex_offer_check			\
+				|NN const struct iirex_tree *tree	\
+				|NN iirex_literal_check *checks 	\
+				|NN const iirex_literal_check *offered	\
+				|enum iirex_check_tie tie
+QST	|void	|iirex_order_checks					\
+				|NN iirex_literal_check *checks
+QRST	|bool	|iirex_plain_repeat_body				\
+				|NN const struct iirex_tree *tree	\
+				|U32 id
+QS	|void	|iirex_plan_alternatives				\
+				|NN struct iirex_tree *tree
+QS	|void	|iirex_plan_call_tests					\
+				|NN RExC_state_t *pRExC_state
+QS	|SSize_t|iirex_plan_dying_calls 				\
+				|NN struct iirex_tree *tree		\
+				|NN const iirex_position *pos
+QST	|void	|iirex_plan_end |NN const struct iirex_tree *tree	\
+				|NN const iirex_position *pos		\
+				|NN iirex_literal_check *checks 	\
+				|bool multiline
+QRST	|bool	|iirex_plan_gpos|NN struct iirex_tree *tree		\
+				|NN const iirex_position *pos		\
+				|bool cuts
+QS	|void	|iirex_plan_initials					\
+				|NN RExC_state_t *pRExC_state		\
+				|NN const iirex_position *pos		\
+				|NN const iirex_width_entry *widths
+QS	|void	|iirex_plan_repeats					\
+				|NN RExC_state_t *pRExC_state		\
+				|NN const iirex_width_entry *widths
+QST	|void	|iirex_plan_runs|NN struct iirex_tree *tree		\
+				|bool required_gpos
+QS	|void	|iirex_plan_search					\
+				|NN RExC_state_t *pRExC_state		\
+				|NN const iirex_width_entry *widths
+QS	|void	|iirex_plan_tail|NN struct iirex_tree *tree		\
+				|NN const iirex_position *pos
+QS	|void	|iirex_plan_tail_row					\
+				|NN struct iirex_tree *tree
+QST	|void	|iirex_positions|NN const struct iirex_tree *tree	\
+				|NN const iirex_width_entry *widths	\
+				|NULLOK const U32 *groups		\
+				|NN iirex_position *positions
+QS	|void	|iirex_prefer_tail					\
+				|NN struct iirex_tree *tree
+QST	|void	|iirex_promote_group_tail				\
+				|NN struct iirex_tree *tree		\
+				|NN const iirex_position *positions	\
+				|NN const iirex_width_entry *widths
+QRST	|iirex_width|iirex_quantified_width				\
+				|NN const iirex_node *node		\
+				|iirex_width body			\
+				|bool lookbehind
+QS	|void	|iirex_repeat_prefix					\
+				|NN struct iirex_tree *tree		\
+				|U32 id 				\
+				|NN const iirex_position *pos		\
+				|iirex_word unit
+QRS	|bool	|iirex_repeats_nothing					\
+				|NN struct iirex_tree *tree		\
+				|NN iirex_width_entry *memo		\
+				|U32 id 				\
+				|bool at_end
+QRST	|SSize_t|iirex_repeat_width					\
+				|SSize_t width				\
+				|U32 count
+QRS	|bool	|iirex_row_part |NN const struct iirex_tree *tree	\
+				|U32 id 				\
+				|NN struct reg_tail_row *row		\
+				|NN U32 *row_nodes			\
+				|NN iirex_row_part *part
+QS	|void	|iirex_save_referred					\
+				|NN struct iirex_tree *tree		\
+				|NN SV *run				\
+				|NN const iirex_literal_check *span	\
+				|bool from_call
+QS	|void	|iirex_save_run |NN struct iirex_tree *tree		\
+				|NN SV *run				\
+				|NN const iirex_literal_check *span
+QRST	|U32	|iirex_search_prefix					\
+				|NN const struct iirex_tree *tree	\
+				|bool has_verbs 			\
+				|NN const bool *effects 		\
+				|bool past_blocks
+QS	|void	|iirex_sequence_edges					\
+				|NN struct iirex_tree *tree		\
+				|NN const iirex_word *words		\
+				|NN iirex_edge_words *edges		\
+				|NULLOK const iirex_position *pos	\
+				|NULLOK const iirex_width_entry *widths \
+				|U32 seq				\
+				|bool from_call
+QS	|void	|iirex_shared_literals					\
+				|NN struct iirex_tree *tree		\
+				|U32 choice				\
+				|NN const iirex_position *pos		\
+				|NN const iirex_width_entry *widths
+QS	|void	|iirex_shared_word					\
+				|NN const struct iirex_tree *tree	\
+				|U32 id 				\
+				|iirex_width offset			\
+				|NN iirex_literal_check *checks
+QS	|void	|iirex_shared_words					\
+				|NN struct iirex_tree *tree		\
+				|NN const iirex_position *pos		\
+				|NN const iirex_width_entry *widths	\
+				|bool allow_interior
+QRST	|U32	|iirex_start_anchors					\
+				|NN const struct iirex_tree *tree	\
+				|NN const iirex_position *pos		\
+				|U32 limit
+QRS	|U32	|iirex_start_class					\
+				|NN const struct iirex_tree *tree	\
+				|NN const iirex_position *pos		\
+				|NN const iirex_width_entry *widths
+QS	|void	|iirex_start_width					\
+				|NN const struct iirex_tree *tree	\
+				|U32 id 				\
+				|NN iirex_width_entry *entry
+QRST	|bool	|iirex_takes_whole					\
+				|NN const iirex_node *node
+QS	|void	|iirex_text_behind_block				\
+				|NN struct iirex_tree *tree		\
+				|NN const iirex_position *pos		\
+				|NN const iirex_width_entry *widths	\
+				|U32 first				\
+				|U32 end				\
+				|bool joined
+QRST	|U16	|iirex_trie_type|NN const struct iirex_tree *tree	\
+				|NN const iirex_alternatives *group
+QS	|void	|iirex_use_spare_check					\
+				|NN struct iirex_tree *tree
+QRS	|iirex_width|iirex_widths					\
+				|NN RExC_state_t *pRExC_state		\
+				|NN iirex_width_entry *memo
+QRS	|iirex_word|iirex_word_append					\
+				|NN SV **owner				\
+				|iirex_word left			\
+				|iirex_word right			\
+				|U32 count
+QS	|void	|iirex_word_runs|NN struct iirex_tree *tree		\
+				|NN const iirex_position *pos		\
+				|NN const iirex_width_entry *widths	\
+				|bool referred
+QRS	|SV *	|iirex_word_set |NN const struct iirex_tree *tree	\
+				|NN const iirex_alternatives *group
+QRS	|bool	|iirex_word_start_class 				\
+				|NN const struct iirex_tree *tree	\
+				|NN const iirex_node *word		\
+				|SSize_t max
+QRST	|iirex_word|iirex_word_unit					\
+				|NN const struct iirex_tree *tree	\
+				|NN const iirex_word *words		\
+				|U32 id 				\
+				|bool referred
+# if defined(DEBUGGING)
+QS	|void	|iirex_dump_plan|NN const struct iirex_tree *tree	\
+				|NN const iirex_width_entry *widths
+QS	|void	|iirex_dump_range					\
+				|iirex_width range
+# endif
+#endif /* defined(PERL_IN_REGCOMP_IIREX_ANALYZE_C) */
+#if defined(PERL_IN_REGCOMP_IIREX_REWRITE_C)
+
+QRS	|U32	|iirex_add_class|NN struct iirex_tree *tree
+QS	|void	|iirex_add_members					\
+				|NN SV **chars				\
+				|NN SV **narrow 			\
+				|NN const iirex_edge *arm		\
+				|NN bool *overlap
+QRS	|bool	|iirex_arm_characters					\
+				|NN const struct iirex_tree *tree	\
+				|NN const iirex_node *arm		\
+				|NN SV **chars				\
+				|NN SV **narrow 			\
+				|NN bool *overlap
+QRST	|unsigned|iirex_arm_contents					\
+				|NN const struct iirex_tree *tree	\
+				|U32 id
+QRST	|U32	|iirex_arm_obstacle					\
+				|NN const struct iirex_tree *tree	\
+				|NN const iirex_node *arm		\
+				|U32 id
+QRS	|bool	|iirex_arms_consume					\
+				|NN const struct iirex_tree *tree	\
+				|NN const iirex_node *group
+QRST	|bool	|iirex_arms_suffice					\
+				|NN const struct iirex_tree *tree	\
+				|NN const iirex_node *group		\
+				|NN const iirex_node *without
+QRS	|unsigned|iirex_at_stop |NN const struct iirex_tree *tree	\
+				|NN const iirex_node *node		\
+				|NN iirex_stop *stop
+QRST	|bool	|iirex_can_recurse					\
+				|NN const struct iirex_tree *tree
+QS	|void	|iirex_class_choices					\
+				|NN struct iirex_tree *tree
+QRS	|bool	|iirex_class_edge					\
+				|NN const struct iirex_tree *tree	\
+				|NN const iirex_node *node		\
+				|NN iirex_edge *edge
+QRST	|bool	|iirex_class_run_depends				\
+				|NN const struct iirex_tree *tree	\
+				|NN const iirex_node *node
+QRS	|bool	|iirex_commit_arm_runs					\
+				|NN const struct iirex_tree *tree	\
+				|NN const iirex_node *group		\
+				|NN const iirex_edge *suffix		\
+				|NULLOK const iirex_edge *guards	\
+				|unsigned guarded
+QS	|void	|iirex_constant_backrefs				\
+				|NN RExC_state_t *pRExC_state
+QRST	|bool	|iirex_consumes |NN const struct iirex_tree *tree	\
+				|NN const iirex_node *node
+QRS	|iirex_node *|iirex_dead_sequence				\
+				|NN const struct iirex_tree *tree	\
+				|NN const iirex_node *node
+QST	|void	|iirex_detach	|NN iirex_node *node
+QRS	|bool	|iirex_disjoint_edge					\
+				|NN const iirex_edge *loop		\
+				|NN const iirex_edge *edge
+QRST	|bool	|iirex_disjoint_sets					\
+				|NN SV *a				\
+				|bool a_invert				\
+				|NN SV *b				\
+				|bool b_invert				\
+				|UV limit
+QRS	|bool	|iirex_disjoint_three					\
+				|NN const iirex_edge *loop		\
+				|NN const iirex_edge *guard		\
+				|NN const iirex_edge *suffix
+QS	|void	|iirex_distribute_words 				\
+				|NN struct iirex_tree *tree
+QS	|void	|iirex_drop_arm |NN struct iirex_tree *tree		\
+				|NN iirex_node *arm			\
+				|NN const char *why
+QS	|void	|iirex_drop_assertions					\
+				|NN struct iirex_tree *tree
+QS	|void	|iirex_drop_breaks					\
+				|NN struct iirex_tree *tree
+QS	|void	|iirex_drop_class_copies				\
+				|NN struct iirex_tree *tree
+QS	|bool	|iirex_drop_dead|NN RExC_state_t *pRExC_state		\
+				|bool ask
+QS	|bool	|iirex_drop_duplicates					\
+				|NN struct iirex_tree *tree
+QRS	|iirex_edge|iirex_edge_of					\
+				|NN const struct iirex_tree *tree	\
+				|NN const iirex_node *node		\
+				|unsigned how				\
+				|unsigned depth
+QRS	|bool	|iirex_edges_apart					\
+				|NN const iirex_edge *a 		\
+				|NN const iirex_edge *b
+QRS	|bool	|iirex_edge_within					\
+				|NN const iirex_edge *inner		\
+				|NN const iirex_edge *outer
+QRS	|bool	|iirex_encode_fold_class				\
+				|NN resolved_regclass *set		\
+				|NN SV *wide				\
+				|NULLOK SV *bytes
+QRS	|bool	|iirex_factor_prefixes					\
+				|NN RExC_state_t *pRExC_state
+QRS	|bool	|iirex_fill_repeat_gaps 				\
+				|NN struct iirex_tree *tree
+QRS	|iirex_node *|iirex_first_way					\
+				|NN const struct iirex_tree *tree	\
+				|NN iirex_node *atomic
+QRST	|bool	|iirex_fixed_suffix_atom				\
+				|NN const struct iirex_tree *tree	\
+				|NN const iirex_node *node
+QS	|void	|iirex_fold_absorb					\
+				|NN iirex_fold *fold			\
+				|NN iirex_fold_list *list
+QRS	|bool	|iirex_fold_absorb_class				\
+				|NN iirex_fold_term *repeat		\
+				|NN const iirex_fold_term *atom
+QRST	|bool	|iirex_fold_add_count					\
+				|NN iirex_fold_term *repeat		\
+				|U32 min				\
+				|U32 max
+QRS	|SV *	|iirex_fold_add_letter					\
+				|NULLOK SV *set 			\
+				|UV letter
+QS	|void	|iirex_fold_add_multi					\
+				|NN const iirex_fold *fold		\
+				|U32 i					\
+				|NN SV **codepoints			\
+				|NN SV **utf8_only
+QRS	|void * |iirex_fold_alloc					\
+				|NN iirex_fold *fold			\
+				|STRLEN size
+QST	|void	|iirex_fold_append					\
+				|NN iirex_fold_list *list		\
+				|NN iirex_fold_term *term
+QST	|void	|iirex_fold_append_all					\
+				|NN iirex_fold_list *list		\
+				|NN const iirex_fold_list *more
+QRS	|iirex_fold_term *|iirex_fold_append_choice			\
+				|NN iirex_fold *fold			\
+				|NN iirex_fold_list *list
+QS	|void	|iirex_fold_append_loop 				\
+				|NN iirex_fold *fold			\
+				|NN iirex_fold_list *list		\
+				|NN const iirex_fold_term *some 	\
+				|NN const iirex_fold_term *last 	\
+				|U32 min
+QS	|void	|iirex_fold_append_text 				\
+				|NN iirex_fold *fold			\
+				|NN iirex_fold_list *list		\
+				|NN const UV *text			\
+				|U32 length				\
+				|U32 count
+QRST	|iirex_fold_edge|iirex_fold_before				\
+				|iirex_fold_edge edge			\
+				|NN const iirex_fold_edge *behind
+QRS	|iirex_fold_term *|iirex_fold_bridge_arm			\
+				|NN iirex_fold *fold			\
+				|NN SV *wide				\
+				|NULLOK SV *utf8_only			\
+				|NULLOK const iirex_fold_term *repeat	\
+				|NN const iirex_fold_term *atom
+QRS	|SV *	|iirex_fold_bridge_members				\
+				|NN const iirex_fold_edge *first	\
+				|NN const iirex_fold_edge *last 	\
+				|bool left_loop 			\
+				|bool right_loop
+QS	|void	|iirex_fold_build					\
+				|NN iirex_fold *fold			\
+				|NN const iirex_fold_list *list 	\
+				|NN iirex_node *parent
+QS	|void	|iirex_fold_build_text					\
+				|NN iirex_fold *fold			\
+				|NN const iirex_fold_term *run		\
+				|NN iirex_node *parent
+QRS	|SV *	|iirex_fold_byte_members				\
+				|NN const resolved_regclass *set
+QRST	|const resolved_regclass *|iirex_fold_class			\
+				|NN iirex_fold *fold			\
+				|NN const iirex_node *node
+QS	|void	|iirex_fold_class_letters				\
+				|NN const iirex_node *node		\
+				|NN const resolved_regclass *set	\
+				|NN U32 *letters
+QRST	|bool	|iirex_fold_class_run_atom				\
+				|NN const struct iirex_tree *tree	\
+				|NULLOK const iirex_node *node
+QS	|void	|iirex_fold_close					\
+				|NN iirex_fold *fold			\
+				|NN iirex_fold_list *list		\
+				|NN const iirex_fold_edge *prev 	\
+				|NN const iirex_fold_edge *next
+QRS	|bool	|iirex_fold_copy_classes				\
+				|NN iirex_fold *fold			\
+				|NN iirex_fold_list *body		\
+				|NULLOK const iirex_fold_term *part	\
+				|NULLOK const iirex_fold_term *end
+QRST	|bool	|iirex_fold_counts					\
+				|U32 min				\
+				|U32 max
+QRS	|SV *	|iirex_folded_first					\
+				|NN const struct iirex_tree *tree	\
+				|NN const iirex_node *node
+QRST	|iirex_fold_edge|iirex_fold_edge_of				\
+				|NN const iirex_fold_term *term 	\
+				|bool last
+QRST	|iirex_fold_edge|iirex_fold_either				\
+				|iirex_fold_edge edge			\
+				|NN const iirex_fold_edge *other
+QRST	|U32	|iirex_fold_end_letter					\
+				|UV cp
+QS	|void	|iirex_fold_expose_class_run				\
+				|NN iirex_fold *fold			\
+				|NN iirex_fold_list *list
+QRST	|bool	|iirex_fold_exposed					\
+				|NN const iirex_fold_list *list
+QRS	|iirex_fold_term *|iirex_fold_gain				\
+				|NN iirex_fold *fold			\
+				|NN const iirex_fold_term *term 	\
+				|U32 over				\
+				|bool only
+QRS	|bool	|iirex_fold_gain_in_place				\
+				|NN iirex_fold *fold			\
+				|NN const iirex_fold_term *repeat	\
+				|NN const iirex_fold_term *gained
+QRS	|bool	|iirex_fold_has_class					\
+				|NN const iirex_fold_term *term 	\
+				|NN const iirex_fold_term *other
+QRS	|bool	|iirex_fold_has_letter					\
+				|NN const iirex_fold_term *term 	\
+				|UV letter
+QRST	|bool	|iirex_fold_has_verb					\
+				|NN const iirex_fold_list *list
+QS	|void	|iirex_fold_inside					\
+				|NN iirex_fold *fold			\
+				|NN iirex_node *node
+QS	|void	|iirex_fold_join|NN iirex_fold *fold			\
+				|NN iirex_fold_list *list
+QRST	|U32	|iirex_fold_letter					\
+				|UV cp
+QRS	|iirex_fold_term *|iirex_fold_letter_class			\
+				|NN iirex_fold *fold			\
+				|UV letter
+QRS	|SV *	|iirex_fold_letter_members				\
+				|NN SV *members 			\
+				|NN SV *longer				\
+				|U8 flags
+QRST	|iirex_fold_edge|iirex_fold_list_edge				\
+				|NULLOK const iirex_fold_term *term	\
+				|bool last
+QS	|void	|iirex_fold_local_bridges				\
+				|NN iirex_fold *fold			\
+				|NN iirex_fold_list *list
+QRS	|bool	|iirex_fold_loop|NN iirex_fold *fold			\
+				|NN iirex_fold_term *repeat
+QRS	|bool	|iirex_fold_loop_body					\
+				|NN iirex_fold *fold			\
+				|NN const iirex_fold_list *list 	\
+				|bool whole				\
+				|NN iirex_fold_body *body
+QRS	|bool	|iirex_fold_loop_then					\
+				|NN iirex_fold *fold			\
+				|NN iirex_fold_list *list		\
+				|NN const iirex_fold_term *repeat	\
+				|NN iirex_fold_term *run		\
+				|NN iirex_fold_edge *prev		\
+				|NN const iirex_fold_edge *next
+QRST	|bool	|iirex_fold_meet|NN const iirex_fold_edge *last 	\
+				|NN const iirex_fold_edge *first
+QS	|void	|iirex_fold_move|NN iirex_fold *fold			\
+				|NN iirex_fold_list *list
+QRST	|U32	|iirex_fold_needed					\
+				|NN const iirex_fold_term *run		\
+				|bool last
+QRS	|iirex_fold_term *|iirex_fold_new_class 			\
+				|NN iirex_fold *fold			\
+				|NN SV *codepoints			\
+				|NULLOK SV *utf8_only
+QRS	|iirex_node *|iirex_fold_new_node				\
+				|NN struct iirex_tree *tree		\
+				|U16 kind				\
+				|NN const iirex_node *like
+QRST	|U32	|iirex_fold_next_gain					\
+				|NN const U32 *letters			\
+				|U32 over				\
+				|U32 at
+QRST	|iirex_fold_term *|iirex_fold_only				\
+				|NN const iirex_fold_list *list
+QS	|void	|iirex_fold_open|NN iirex_fold *fold			\
+				|NN iirex_fold_list *list		\
+				|NN iirex_fold_term *repeat		\
+				|NN const iirex_fold_edge *prev 	\
+				|NN const iirex_fold_edge *next
+QS	|void	|iirex_fold_open_all					\
+				|NN iirex_fold *fold			\
+				|NN iirex_fold_list *list
+QS	|void	|iirex_fold_open_classes				\
+				|NN iirex_fold *fold			\
+				|NN iirex_fold_list *list
+QS	|void	|iirex_fold_optional					\
+				|NN iirex_fold *fold			\
+				|NN iirex_fold_list *list		\
+				|NN const iirex_fold_list *body 	\
+				|bool lazy
+QRST	|bool	|iirex_fold_pair|UV first				\
+				|UV second
+QST	|void	|iirex_fold_quantify					\
+				|NN iirex_node *node			\
+				|NN const iirex_fold_term *repeat	\
+				|bool possessive
+QS	|void	|iirex_fold_read|NN iirex_fold *fold			\
+				|NN iirex_node *sequence		\
+				|NN iirex_fold_list *list
+QS	|void	|iirex_fold_read_atom					\
+				|NN iirex_fold *fold			\
+				|NN iirex_node *node			\
+				|NN iirex_fold_list *list
+QS	|void	|iirex_fold_read_plain					\
+				|NN iirex_fold *fold			\
+				|NN iirex_fold_term *term
+QS	|void	|iirex_fold_read_words					\
+				|NN iirex_fold *fold			\
+				|NN iirex_fold_list *list		\
+				|NN iirex_fold_term *term
+QRST	|bool	|iirex_fold_repeated					\
+				|NN const iirex_fold_term *term 	\
+				|NN UV *letter
+QS	|void	|iirex_fold_rewrite					\
+				|NN iirex_fold *fold			\
+				|NN iirex_fold_list *list
+QRS	|iirex_fold_term *|iirex_fold_same_class			\
+				|NN iirex_fold *fold			\
+				|NN const iirex_fold_term *term
+QRS	|iirex_fold_ends|iirex_fold_scan				\
+				|NN iirex_fold *fold			\
+				|NN const iirex_node *node
+QS	|void	|iirex_fold_sequence					\
+				|NN iirex_fold *fold			\
+				|NN iirex_node *sequence
+QS	|void	|iirex_fold_set_class					\
+				|NN const iirex_fold *fold		\
+				|NN iirex_node *node			\
+				|NN const resolved_regclass *set
+QRS	|iirex_fold_term *|iirex_fold_spelled				\
+				|NN iirex_fold *fold			\
+				|NULLOK const iirex_fold_term *single	\
+				|U32 x					\
+				|U32 y					\
+				|U32 least
+QRS	|iirex_fold_term *|iirex_fold_term				\
+				|NN iirex_fold *fold			\
+				|U8 kind				\
+				|NULLOK iirex_node *node
+QRST	|bool	|iirex_fold_text|NN iirex_fold *fold			\
+				|NN const iirex_node *node
+QS	|void	|iirex_fold_tidy|NN iirex_fold *fold			\
+				|NN iirex_fold_list *list
+QRS	|bool	|iirex_fold_wanted					\
+				|NN struct iirex_tree *tree		\
+				|bool depends				\
+				|NN bool *other
+QS	|void	|iirex_fold_write_out					\
+				|NN iirex_fold *fold			\
+				|NN iirex_fold_list *list		\
+				|NN const iirex_fold_term *repeat	\
+				|NN const iirex_fold_term *word
+QRS	|bool	|iirex_fold_write_out_class				\
+				|NN iirex_fold *fold			\
+				|NN iirex_fold_list *list		\
+				|NN const iirex_fold_term *repeat
+QS	|void	|iirex_fold_write_out_turns				\
+				|NN iirex_fold *fold			\
+				|NN iirex_fold_term *choice		\
+				|NN const iirex_fold_term *repeat	\
+				|NN const iirex_fold_term **words	\
+				|U32 count				\
+				|NN const iirex_fold_term **picks	\
+				|U32 depth
+QRS	|iirex_edge|iirex_following_edge				\
+				|NN const struct iirex_tree *tree	\
+				|NN const iirex_node *node
+QRST	|bool	|iirex_greedy_repeat					\
+				|NN const iirex_node *node
+QRS	|U32	|iirex_hash_node|NN const struct iirex_tree *tree	\
+				|U32 id 				\
+				|NN const U32 *hashes			\
+				|bool keep_calls
+QS	|void	|iirex_index_tree					\
+				|NN struct iirex_tree *tree
+QRST	|bool	|iirex_in_lookbehind					\
+				|NN const iirex_node *node
+QRST	|bool	|iirex_in_repeat|NN const struct iirex_tree *tree	\
+				|NN const iirex_node *node
+QRST	|bool	|iirex_is_unit	|NN const struct iirex_tree *tree	\
+				|NN const iirex_node *node
+QRST	|bool	|iirex_is_units |NN const iirex_node *node
+QRS	|bool	|iirex_join_folds					\
+				|NN RExC_state_t *pRExC_state		\
+				|bool ask
+QST	|U32	|iirex_join_literals					\
+				|NN struct iirex_tree *tree		\
+				|U32 id 				\
+				|U32 previous				\
+				|bool utf8
+QRST	|U16	|iirex_join_op	|U16 op
+QRS	|bool	|iirex_leads	|NN const struct iirex_tree *tree	\
+				|NN const iirex_unit *units		\
+				|unsigned count 			\
+				|unsigned at				\
+				|NULLOK const iirex_node *node		\
+				|NN const iirex_node *top		\
+				|NN unsigned *steps
+QRS	|bool	|iirex_leads_unit					\
+				|NN const struct iirex_tree *tree	\
+				|NN const iirex_unit *units		\
+				|unsigned count 			\
+				|unsigned at				\
+				|NN const iirex_unit *unit
+QRS	|bool	|iirex_letter_edge					\
+				|NN const struct iirex_tree *tree	\
+				|NN const iirex_node *node		\
+				|NN iirex_edge *edge
+QRST	|iirex_node *|iirex_live_sibling				\
+				|NULLOK iirex_node *node
+QRST	|bool	|iirex_loop_candidate					\
+				|NN const iirex_node *node
+QRS	|bool	|iirex_loop_edge|NN const struct iirex_tree *tree	\
+				|NN const iirex_node *node		\
+				|NN iirex_edge *edge
+QRS	|bool	|iirex_loop_stop|NN const struct iirex_tree *tree	\
+				|NN const iirex_node *node		\
+				|NN iirex_stop *stop
+QS	|void	|iirex_make_fail|NN struct iirex_tree *tree		\
+				|NN iirex_node *sequence		\
+				|bool keep
+QS	|void	|iirex_mark_nonfolding					\
+				|NN struct iirex_tree *tree
+QS	|void	|iirex_merge_edges					\
+				|NN iirex_edge *into			\
+				|NN const iirex_edge *other
+QST	|void	|iirex_move_repeat_minima				\
+				|NN iirex_node *first			\
+				|NULLOK const iirex_node *end		\
+				|U32 minimum
+QRST	|U32	|iirex_next_written_fold				\
+				|NN SV *written 			\
+				|bool byte_pattern			\
+				|U32 at
+QRST	|const iirex_node *|iirex_node_after				\
+				|NN const iirex_node *node		\
+				|NN const iirex_node *top
+QRS	|bool	|iirex_one_way_arm					\
+				|NN const struct iirex_tree *tree	\
+				|NN const iirex_node *arm
+QRS	|bool	|iirex_one_way_loop					\
+				|NN const struct iirex_tree *tree	\
+				|NN const iirex_node *group		\
+				|NN const iirex_edge *suffix		\
+				|NULLOK const iirex_edge *guards	\
+				|unsigned guarded
+QRS	|bool	|iirex_plain_body					\
+				|NN const struct iirex_tree *tree	\
+				|NN const iirex_node *assertion 	\
+				|U32 id 				\
+				|NN iirex_edge *edge
+QRST	|bool	|iirex_plain_group					\
+				|NN const iirex_node *node
+QRST	|const iirex_node *|iirex_plain_word				\
+				|NN const iirex_node *node
+QS	|void	|iirex_plan_fold_class_runs				\
+				|NN struct iirex_tree *tree
+QRS	|iirex_repeat_rewrite *|iirex_plan_repeat_rewrites		\
+				|NN const struct iirex_tree *tree
+QRS	|bool	|iirex_possessify					\
+				|NN struct iirex_tree *tree
+QRS	|bool	|iirex_possessify_arm					\
+				|NN const struct iirex_tree *tree	\
+				|NN const iirex_node *seq		\
+				|NN const iirex_edge *following 	\
+				|NULLOK const iirex_edge *beyond	\
+				|unsigned beyond_count			\
+				|NULLOK const iirex_node *outside	\
+				|unsigned depth 			\
+				|U8 final
+QRS	|bool	|iirex_possessify_terminal				\
+				|NN const struct iirex_tree *tree	\
+				|NN const iirex_node *seq
+QS	|void	|iirex_project_fold_classes				\
+				|NN struct iirex_tree *tree
+QRS	|bool	|iirex_read_units					\
+				|NN const struct iirex_tree *tree	\
+				|NULLOK const iirex_node *node		\
+				|NN iirex_unit *units			\
+				|NN unsigned *count
+QRST	|bool	|iirex_removed_by_joining				\
+				|NN const iirex_node *node
+QS	|void	|iirex_renumber |NN struct iirex_tree *tree
+QRST	|const iirex_node *|iirex_repeat_word				\
+				|NN const iirex_node *group
+QST	|void	|iirex_replace	|NN iirex_node *old_node		\
+				|NN iirex_node *replacement
+QRST	|bool	|iirex_reports_in_match 				\
+				|NN const RExC_state_t *pRExC_state
+QS	|void	|iirex_rewrite_tree					\
+				|NN RExC_state_t *pRExC_state
+QRS	|bool	|iirex_run_arms |NN const struct iirex_tree *tree	\
+				|NN const iirex_node *group
+QRST	|bool	|iirex_same_folds					\
+				|NN const iirex_node *a 		\
+				|NN const iirex_node *b
+QRS	|bool	|iirex_same_list|NULLOK SV *a				\
+				|NULLOK SV *b
+QRS	|bool	|iirex_same_node|NN const struct iirex_tree *tree	\
+				|NN const iirex_node *a 		\
+				|NN const iirex_node *b
+QRS	|bool	|iirex_same_repeat_atom 				\
+				|NN const struct iirex_tree *tree	\
+				|NN const iirex_node *a 		\
+				|NN const iirex_node *b
+QRS	|bool	|iirex_same_tree|NN const struct iirex_tree *tree	\
+				|NN const iirex_node *a 		\
+				|NN const iirex_node *b
+QRST	|bool	|iirex_separate_depends 				\
+				|NN const struct iirex_tree *tree	\
+				|NN const iirex_node *left		\
+				|NN const iirex_node *right
+QS	|void	|iirex_show_rewrite					\
+				|NN const struct iirex_tree *tree
+QRS	|bool	|iirex_single_test					\
+				|NN const struct iirex_tree *tree	\
+				|NN const iirex_node *assertion 	\
+				|NN iirex_edge *edge
+QST	|void	|iirex_split_fold					\
+				|NN struct iirex_tree *tree		\
+				|NN iirex_node *first			\
+				|NN iirex_node *next			\
+				|bool utf8
+QRS	|bool	|iirex_split_members					\
+				|NN resolved_regclass *set		\
+				|NN SV *chars				\
+				|NULLOK SV *narrow
+QRS	|bool	|iirex_stop_takes					\
+				|NN const struct iirex_tree *tree	\
+				|NN const iirex_stop *stop		\
+				|NN const iirex_unit *unit
+QRS	|bool	|iirex_sum_repeats					\
+				|NN const RExC_state_t *pRExC_state
+QRS	|bool	|iirex_unit_continues					\
+				|NN const struct iirex_tree *tree	\
+				|NN const iirex_unit *unit		\
+				|UV letter
+QRS	|bool	|iirex_unit_covers					\
+				|NN const struct iirex_tree *tree	\
+				|NN const iirex_unit *test		\
+				|NN const iirex_unit *unit
+QRS	|bool	|iirex_unit_edge|NN const struct iirex_tree *tree	\
+				|NN const iirex_unit *unit		\
+				|bool exact				\
+				|NN iirex_edge *edge
+QRS	|bool	|iirex_unit_inside					\
+				|NN const struct iirex_tree *tree	\
+				|NN const iirex_unit *unit
+QRS	|bool	|iirex_unit_letter					\
+				|NN const struct iirex_tree *tree	\
+				|NN const iirex_node *node		\
+				|U32 at 				\
+				|NN UV *letter				\
+				|NN STRLEN *step
+QRS	|bool	|iirex_way_continues					\
+				|NN const struct iirex_tree *tree	\
+				|UV letter				\
+				|NULLOK const iirex_node *node		\
+				|NN const iirex_node *top		\
+				|NN unsigned *steps
+# if defined(DEBUGGING)
+QST	|void	|iirex_check_index					\
+				|NN const struct iirex_tree *tree	\
+				|U32 captures
+QS	|void	|iirex_deparse	|NN const struct iirex_tree *tree	\
+				|enum iirex_display mode
+QRS	|bool	|iirex_deparse_node					\
+				|NN iirex_printer *printer		\
+				|NN const iirex_node *node		\
+				|U32 slot
+QS	|void	|iirex_deparse_span					\
+				|NN iirex_printer *printer		\
+				|U32 from				\
+				|U32 to
+QRS	|const char *|iirex_display_pattern				\
+				|NN const char *source			\
+				|STRLEN len				\
+				|bool utf8
+QS	|void	|iirex_dump_edges					\
+				|NN const struct iirex_tree *tree
+QS	|void	|iirex_indent	|NN iirex_printer *printer		\
+				|U32 depth
+QRST	|bool	|iirex_output_letter					\
+				|NN const struct iirex_tree *tree	\
+				|NN const iirex_node *node		\
+				|bool later
+QS	|void	|iirex_print_bounds					\
+				|NN SV *out				\
+				|U32 min				\
+				|U32 max
+QS	|void	|iirex_print_class					\
+				|NN SV *out				\
+				|NN SV *set				\
+				|NN const struct iirex_tree *tree
+QS	|void	|iirex_print_hex|NN SV *out				\
+				|UV cp					\
+				|bool utf8
+QS	|void	|iirex_print_tree					\
+				|NN SV *out				\
+				|NN const struct iirex_tree *tree	\
+				|NN const iirex_node *node
+QRS	|SV *	|iirex_render	|NN const struct iirex_tree *tree	\
+				|enum iirex_display mode
+# endif /* defined(DEBUGGING) */
+#endif /* defined(PERL_IN_REGCOMP_IIREX_REWRITE_C) */
 #if defined(PERL_IN_REGCOMP_INVLIST_C) && !defined(PERL_EXT_RE_BUILD)
 ES	|void	|append_range_to_invlist_				\
 				|NN SV * const invlist			\
@@ -7115,955 +8064,6 @@ ETi	|void	|invlist_set_previous_index				\
 				|const IV index
 ETi	|void	|invlist_trim	|NN SV *invlist
 #endif /* defined(PERL_IN_REGCOMP_INVLIST_C) && !defined(PERL_EXT_RE_BUILD) */
-#if defined(PERL_IN_REGCOMP_NUREX_ANALYZE_C)
-QRST	|bool	|nurex_acts_at_start					\
-				|NN const struct nurex_tree *tree	\
-				|NN const nurex_position *pos		\
-				|U32 root				\
-				|unsigned depth 			\
-				|NN U32 *budget
-QRS	|bool	|nurex_add_initial					\
-				|NN RExC_state_t *pRExC_state		\
-				|NN const nurex_node *node		\
-				|NN nurex_initials *initials
-QRS	|bool	|nurex_add_initials					\
-				|NN RExC_state_t *pRExC_state		\
-				|NN const nurex_position *pos		\
-				|U32 root				\
-				|NN nurex_initials *initials		\
-				|unsigned depth
-QRS	|nurex_word *|nurex_body_words					\
-				|NN const struct nurex_tree *tree
-QRST	|U32	|nurex_call_body|NN const struct nurex_tree *tree	\
-				|NN const nurex_node *call
-QS	|void	|nurex_call_cycles					\
-				|NN const struct nurex_tree *tree	\
-				|NN const U8 *skipped			\
-				|NN U32 *cycle
-QS	|void	|nurex_called_text					\
-				|NN struct nurex_tree *tree		\
-				|NN const nurex_width_entry *widths	\
-				|NN const bool *effects 		\
-				|U32 end
-QS	|void	|nurex_choose_literals					\
-				|NN const struct nurex_tree *tree	\
-				|NN const nurex_position *pos		\
-				|NN const nurex_width_entry *widths	\
-				|U32 first				\
-				|U32 end				\
-				|NN nurex_literal_check *checks
-QRST	|nurex_alternatives|nurex_collect_alternatives			\
-				|NN nurex_node * const *nodes		\
-				|U32 id
-QRS	|SV *	|nurex_collect_initials 				\
-				|NN RExC_state_t *pRExC_state		\
-				|NN const nurex_position *pos		\
-				|U32 root				\
-				|NN U32 *posixl
-QS	|void	|nurex_edge_runs|NN struct nurex_tree *tree		\
-				|NN const nurex_word *words		\
-				|NN const nurex_position *pos		\
-				|NULLOK const nurex_width_entry *widths \
-				|bool from_call
-QTi	|void	|nurex_first_add|NN reg_byte_set *set			\
-				|NN const reg_byte_set *more
-QTi	|void	|nurex_first_add_within 				\
-				|NN reg_byte_set *set			\
-				|NN const reg_byte_set *more		\
-				|NN const reg_byte_set *limit
-QST	|void	|nurex_first_close					\
-				|NN const struct nurex_tree *tree	\
-				|U32 id 				\
-				|NN const nurex_first_plan *plan	\
-				|NN nurex_first *sum
-QS	|void	|nurex_first_group					\
-				|NN const struct nurex_tree *tree	\
-				|NN const nurex_first_plan *plan	\
-				|U32 group
-QRTi	|bool	|nurex_first_is_empty					\
-				|NN const reg_byte_set *set
-QS	|void	|nurex_first_leaf					\
-				|NN const struct nurex_tree *tree	\
-				|U32 id 				\
-				|NN const nurex_first_plan *plan	\
-				|NN nurex_first *first
-QST	|void	|nurex_first_merge					\
-				|NN const struct nurex_tree *tree	\
-				|U32 parent				\
-				|U32 child				\
-				|NN const nurex_first_plan *plan	\
-				|NN nurex_first *sum			\
-				|NN const nurex_first *first
-QTi	|void	|nurex_first_never					\
-				|NN reg_byte_set *set			\
-				|NN const nurex_first *first		\
-				|NN const nurex_first_plan *plan
-QS	|void	|nurex_first_text					\
-				|NN const struct nurex_tree *tree	\
-				|NN const nurex_node *node		\
-				|NN const nurex_first_plan *plan	\
-				|NN reg_byte_set *take
-QRST	|U32	|nurex_fixed_columns					\
-				|NN const struct nurex_tree *tree	\
-				|U32 root				\
-				|NN const nurex_width_entry *widths	\
-				|NN U32 *base				\
-				|NN UV *columns
-QS	|void	|nurex_fold_checks					\
-				|NN struct nurex_tree *tree		\
-				|NN const nurex_position *pos		\
-				|U32 first				\
-				|U32 end				\
-				|NN nurex_literal_check *checks
-QRST	|SSize_t|nurex_gpos_farthest					\
-				|NN const struct nurex_tree *tree	\
-				|NN const U32 *owners			\
-				|NN const nurex_reach *first		\
-				|U32 groups				\
-				|NN nurex_reach *parts			\
-				|NN nurex_reach *called 		\
-				|NN nurex_reach *bodies
-QRST	|nurex_reach|nurex_gpos_repeat					\
-				|nurex_reach part			\
-				|U32 min				\
-				|U32 max
-QRST	|nurex_reach|nurex_gpos_round					\
-				|NN const struct nurex_tree *tree	\
-				|NN const U32 *owners			\
-				|NN const nurex_reach *first		\
-				|NULLOK const nurex_reach *called	\
-				|NN nurex_reach *parts			\
-				|NN nurex_reach *bodies
-QRST	|nurex_reach|nurex_gpos_sequence				\
-				|nurex_reach part			\
-				|nurex_reach rest
-QRS	|nurex_reach|nurex_gpos_start					\
-				|NN const struct nurex_tree *tree	\
-				|U32 id
-QRST	|bool	|nurex_has_byte_folds					\
-				|NN const nurex_node *node
-QRST	|bool	|nurex_identical_words					\
-				|NN const struct nurex_tree *tree	\
-				|NN const nurex_alternatives *group	\
-				|U16 type
-QRST	|bool	|nurex_is_loud	|NN const struct nurex_tree *tree	\
-				|NN const nurex_node *node		\
-				|NULLOK bool *other
-QST	|void	|nurex_keep_then_branches				\
-				|NN struct nurex_tree *tree
-QRST	|SSize_t|nurex_least_check					\
-				|NN const nurex_literal_check *checks	\
-				|nurex_width offset
-QRST	|U16	|nurex_least_start					\
-				|NN const nurex_width_entry *entry
-QRST	|bool	|nurex_literal_only					\
-				|NN const struct nurex_tree *tree
-QRST	|U32	|nurex_literal_prefix					\
-				|NN const struct nurex_tree *tree
-QRS	|nurex_width|nurex_literal_width				\
-				|NN const struct nurex_tree *tree	\
-				|NN const nurex_node *node
-QRST	|U32	|nurex_longest_run					\
-				|NN const UV *columns			\
-				|U32 count				\
-				|NN U32 *start
-QS	|void	|nurex_lookbehind_widths				\
-				|NN RExC_state_t *pRExC_state		\
-				|NN nurex_width_entry *memo
-QRS	|bool * |nurex_loud_nodes					\
-				|NN const struct nurex_tree *tree
-QST	|void	|nurex_mark_tails					\
-				|NN const struct nurex_tree *tree	\
-				|NN nurex_position *pos 		\
-				|bool multiline
-QS	|void	|nurex_measure_width					\
-				|NN struct nurex_tree *tree		\
-				|NN nurex_width_entry *memo		\
-				|U32 root				\
-				|bool lookbehind
-QRS	|SV *	|nurex_merge_initials					\
-				|NN SV *chars				\
-				|NN SV *buf
-QS	|nurex_literal_check *|nurex_offer_check			\
-				|NN const struct nurex_tree *tree	\
-				|NN nurex_literal_check *checks 	\
-				|NN const nurex_literal_check *offered	\
-				|enum nurex_check_tie tie
-QST	|void	|nurex_order_checks					\
-				|NN nurex_literal_check *checks
-QRST	|bool	|nurex_plain_repeat_body				\
-				|NN const struct nurex_tree *tree	\
-				|U32 id
-QS	|void	|nurex_plan_alternatives				\
-				|NN struct nurex_tree *tree
-QS	|void	|nurex_plan_call_tests					\
-				|NN RExC_state_t *pRExC_state
-QS	|SSize_t|nurex_plan_dying_calls 				\
-				|NN struct nurex_tree *tree		\
-				|NN const nurex_position *pos
-QST	|void	|nurex_plan_end |NN const struct nurex_tree *tree	\
-				|NN const nurex_position *pos		\
-				|NN nurex_literal_check *checks 	\
-				|bool multiline
-QRST	|bool	|nurex_plan_gpos|NN struct nurex_tree *tree		\
-				|NN const nurex_position *pos		\
-				|bool cuts
-QS	|void	|nurex_plan_initials					\
-				|NN RExC_state_t *pRExC_state		\
-				|NN const nurex_position *pos		\
-				|NN const nurex_width_entry *widths
-QS	|void	|nurex_plan_repeats					\
-				|NN RExC_state_t *pRExC_state		\
-				|NN const nurex_width_entry *widths
-QST	|void	|nurex_plan_runs|NN struct nurex_tree *tree		\
-				|bool required_gpos
-QS	|void	|nurex_plan_search					\
-				|NN RExC_state_t *pRExC_state		\
-				|NN const nurex_width_entry *widths
-QS	|void	|nurex_plan_tail|NN struct nurex_tree *tree		\
-				|NN const nurex_position *pos
-QS	|void	|nurex_plan_tail_row					\
-				|NN struct nurex_tree *tree
-QST	|void	|nurex_positions|NN const struct nurex_tree *tree	\
-				|NN const nurex_width_entry *widths	\
-				|NULLOK const U32 *groups		\
-				|NN nurex_position *positions
-QS	|void	|nurex_prefer_tail					\
-				|NN struct nurex_tree *tree
-QST	|void	|nurex_promote_group_tail				\
-				|NN struct nurex_tree *tree		\
-				|NN const nurex_position *positions	\
-				|NN const nurex_width_entry *widths
-QRST	|nurex_width|nurex_quantified_width				\
-				|NN const nurex_node *node		\
-				|nurex_width body			\
-				|bool lookbehind
-QS	|void	|nurex_repeat_prefix					\
-				|NN struct nurex_tree *tree		\
-				|U32 id 				\
-				|NN const nurex_position *pos		\
-				|nurex_word unit
-QRS	|bool	|nurex_repeats_nothing					\
-				|NN struct nurex_tree *tree		\
-				|NN nurex_width_entry *memo		\
-				|U32 id 				\
-				|bool at_end
-QRST	|SSize_t|nurex_repeat_width					\
-				|SSize_t width				\
-				|U32 count
-QRS	|bool	|nurex_row_part |NN const struct nurex_tree *tree	\
-				|U32 id 				\
-				|NN struct reg_tail_row *row		\
-				|NN U32 *row_nodes			\
-				|NN nurex_row_part *part
-QS	|void	|nurex_save_referred					\
-				|NN struct nurex_tree *tree		\
-				|NN SV *run				\
-				|NN const nurex_literal_check *span	\
-				|bool from_call
-QS	|void	|nurex_save_run |NN struct nurex_tree *tree		\
-				|NN SV *run				\
-				|NN const nurex_literal_check *span
-QRST	|U32	|nurex_search_prefix					\
-				|NN const struct nurex_tree *tree	\
-				|bool has_verbs 			\
-				|NN const bool *effects 		\
-				|bool past_blocks
-QS	|void	|nurex_sequence_edges					\
-				|NN struct nurex_tree *tree		\
-				|NN const nurex_word *words		\
-				|NN nurex_edge_words *edges		\
-				|NULLOK const nurex_position *pos	\
-				|NULLOK const nurex_width_entry *widths \
-				|U32 seq				\
-				|bool from_call
-QS	|void	|nurex_shared_literals					\
-				|NN struct nurex_tree *tree		\
-				|U32 choice				\
-				|NN const nurex_position *pos		\
-				|NN const nurex_width_entry *widths
-QS	|void	|nurex_shared_word					\
-				|NN const struct nurex_tree *tree	\
-				|U32 id 				\
-				|nurex_width offset			\
-				|NN nurex_literal_check *checks
-QS	|void	|nurex_shared_words					\
-				|NN struct nurex_tree *tree		\
-				|NN const nurex_position *pos		\
-				|NN const nurex_width_entry *widths	\
-				|bool allow_interior
-QRST	|U32	|nurex_start_anchors					\
-				|NN const struct nurex_tree *tree	\
-				|NN const nurex_position *pos		\
-				|U32 limit
-QRS	|U32	|nurex_start_class					\
-				|NN const struct nurex_tree *tree	\
-				|NN const nurex_position *pos		\
-				|NN const nurex_width_entry *widths
-QS	|void	|nurex_start_width					\
-				|NN const struct nurex_tree *tree	\
-				|U32 id 				\
-				|NN nurex_width_entry *entry
-QRST	|bool	|nurex_takes_whole					\
-				|NN const nurex_node *node
-QS	|void	|nurex_text_behind_block				\
-				|NN struct nurex_tree *tree		\
-				|NN const nurex_position *pos		\
-				|NN const nurex_width_entry *widths	\
-				|U32 first				\
-				|U32 end				\
-				|bool joined
-QRST	|U16	|nurex_trie_type|NN const struct nurex_tree *tree	\
-				|NN const nurex_alternatives *group
-QS	|void	|nurex_use_spare_check					\
-				|NN struct nurex_tree *tree
-QRS	|nurex_width|nurex_widths					\
-				|NN RExC_state_t *pRExC_state		\
-				|NN nurex_width_entry *memo
-QRS	|nurex_word|nurex_word_append					\
-				|NN SV **owner				\
-				|nurex_word left			\
-				|nurex_word right			\
-				|U32 count
-QS	|void	|nurex_word_runs|NN struct nurex_tree *tree		\
-				|NN const nurex_position *pos		\
-				|NN const nurex_width_entry *widths	\
-				|bool referred
-QRS	|SV *	|nurex_word_set |NN const struct nurex_tree *tree	\
-				|NN const nurex_alternatives *group
-QRS	|bool	|nurex_word_start_class 				\
-				|NN const struct nurex_tree *tree	\
-				|NN const nurex_node *word		\
-				|SSize_t max
-QRST	|nurex_word|nurex_word_unit					\
-				|NN const struct nurex_tree *tree	\
-				|NN const nurex_word *words		\
-				|U32 id 				\
-				|bool referred
-# if defined(DEBUGGING)
-QS	|void	|nurex_dump_plan|NN const struct nurex_tree *tree	\
-				|NN const nurex_width_entry *widths
-QS	|void	|nurex_dump_range					\
-				|nurex_width range
-# endif
-#endif /* defined(PERL_IN_REGCOMP_NUREX_ANALYZE_C) */
-#if defined(PERL_IN_REGCOMP_NUREX_REWRITE_C)
-
-QRS	|U32	|nurex_add_class|NN struct nurex_tree *tree
-QS	|void	|nurex_add_members					\
-				|NN SV **chars				\
-				|NN SV **narrow 			\
-				|NN const nurex_edge *arm		\
-				|NN bool *overlap
-QRS	|bool	|nurex_arm_characters					\
-				|NN const struct nurex_tree *tree	\
-				|NN const nurex_node *arm		\
-				|NN SV **chars				\
-				|NN SV **narrow 			\
-				|NN bool *overlap
-QRST	|unsigned|nurex_arm_contents					\
-				|NN const struct nurex_tree *tree	\
-				|U32 id
-QRST	|U32	|nurex_arm_obstacle					\
-				|NN const struct nurex_tree *tree	\
-				|NN const nurex_node *arm		\
-				|U32 id
-QRS	|bool	|nurex_arms_consume					\
-				|NN const struct nurex_tree *tree	\
-				|NN const nurex_node *group
-QRST	|bool	|nurex_arms_suffice					\
-				|NN const struct nurex_tree *tree	\
-				|NN const nurex_node *group		\
-				|NN const nurex_node *without
-QRS	|unsigned|nurex_at_stop |NN const struct nurex_tree *tree	\
-				|NN const nurex_node *node		\
-				|NN nurex_stop *stop
-QRST	|bool	|nurex_can_recurse					\
-				|NN const struct nurex_tree *tree
-QS	|void	|nurex_class_choices					\
-				|NN struct nurex_tree *tree
-QRS	|bool	|nurex_class_edge					\
-				|NN const struct nurex_tree *tree	\
-				|NN const nurex_node *node		\
-				|NN nurex_edge *edge
-QRST	|bool	|nurex_class_run_depends				\
-				|NN const struct nurex_tree *tree	\
-				|NN const nurex_node *node
-QRS	|bool	|nurex_commit_arm_runs					\
-				|NN const struct nurex_tree *tree	\
-				|NN const nurex_node *group		\
-				|NN const nurex_edge *suffix		\
-				|NULLOK const nurex_edge *guards	\
-				|unsigned guarded
-QS	|void	|nurex_constant_backrefs				\
-				|NN RExC_state_t *pRExC_state
-QRST	|bool	|nurex_consumes |NN const struct nurex_tree *tree	\
-				|NN const nurex_node *node
-QRS	|nurex_node *|nurex_dead_sequence				\
-				|NN const struct nurex_tree *tree	\
-				|NN const nurex_node *node
-QST	|void	|nurex_detach	|NN nurex_node *node
-QRS	|bool	|nurex_disjoint_edge					\
-				|NN const nurex_edge *loop		\
-				|NN const nurex_edge *edge
-QRST	|bool	|nurex_disjoint_sets					\
-				|NN SV *a				\
-				|bool a_invert				\
-				|NN SV *b				\
-				|bool b_invert				\
-				|UV limit
-QRS	|bool	|nurex_disjoint_three					\
-				|NN const nurex_edge *loop		\
-				|NN const nurex_edge *guard		\
-				|NN const nurex_edge *suffix
-QS	|void	|nurex_distribute_words 				\
-				|NN struct nurex_tree *tree
-QS	|void	|nurex_drop_arm |NN struct nurex_tree *tree		\
-				|NN nurex_node *arm			\
-				|NN const char *why
-QS	|void	|nurex_drop_assertions					\
-				|NN struct nurex_tree *tree
-QS	|void	|nurex_drop_breaks					\
-				|NN struct nurex_tree *tree
-QS	|void	|nurex_drop_class_copies				\
-				|NN struct nurex_tree *tree
-QS	|bool	|nurex_drop_dead|NN RExC_state_t *pRExC_state		\
-				|bool ask
-QS	|bool	|nurex_drop_duplicates					\
-				|NN struct nurex_tree *tree
-QRS	|nurex_edge|nurex_edge_of					\
-				|NN const struct nurex_tree *tree	\
-				|NN const nurex_node *node		\
-				|unsigned how				\
-				|unsigned depth
-QRS	|bool	|nurex_edges_apart					\
-				|NN const nurex_edge *a 		\
-				|NN const nurex_edge *b
-QRS	|bool	|nurex_edge_within					\
-				|NN const nurex_edge *inner		\
-				|NN const nurex_edge *outer
-QRS	|bool	|nurex_encode_fold_class				\
-				|NN resolved_regclass *set		\
-				|NN SV *wide				\
-				|NULLOK SV *bytes
-QRS	|bool	|nurex_factor_prefixes					\
-				|NN RExC_state_t *pRExC_state
-QRS	|bool	|nurex_fill_repeat_gaps 				\
-				|NN struct nurex_tree *tree
-QRS	|nurex_node *|nurex_first_way					\
-				|NN const struct nurex_tree *tree	\
-				|NN nurex_node *atomic
-QRST	|bool	|nurex_fixed_suffix_atom				\
-				|NN const struct nurex_tree *tree	\
-				|NN const nurex_node *node
-QS	|void	|nurex_fold_absorb					\
-				|NN nurex_fold *fold			\
-				|NN nurex_fold_list *list
-QRS	|bool	|nurex_fold_absorb_class				\
-				|NN nurex_fold_term *repeat		\
-				|NN const nurex_fold_term *atom
-QRST	|bool	|nurex_fold_add_count					\
-				|NN nurex_fold_term *repeat		\
-				|U32 min				\
-				|U32 max
-QRS	|SV *	|nurex_fold_add_letter					\
-				|NULLOK SV *set 			\
-				|UV letter
-QS	|void	|nurex_fold_add_multi					\
-				|NN const nurex_fold *fold		\
-				|U32 i					\
-				|NN SV **codepoints			\
-				|NN SV **utf8_only
-QRS	|void * |nurex_fold_alloc					\
-				|NN nurex_fold *fold			\
-				|STRLEN size
-QST	|void	|nurex_fold_append					\
-				|NN nurex_fold_list *list		\
-				|NN nurex_fold_term *term
-QST	|void	|nurex_fold_append_all					\
-				|NN nurex_fold_list *list		\
-				|NN const nurex_fold_list *more
-QRS	|nurex_fold_term *|nurex_fold_append_choice			\
-				|NN nurex_fold *fold			\
-				|NN nurex_fold_list *list
-QS	|void	|nurex_fold_append_loop 				\
-				|NN nurex_fold *fold			\
-				|NN nurex_fold_list *list		\
-				|NN const nurex_fold_term *some 	\
-				|NN const nurex_fold_term *last 	\
-				|U32 min
-QS	|void	|nurex_fold_append_text 				\
-				|NN nurex_fold *fold			\
-				|NN nurex_fold_list *list		\
-				|NN const UV *text			\
-				|U32 length				\
-				|U32 count
-QRST	|nurex_fold_edge|nurex_fold_before				\
-				|nurex_fold_edge edge			\
-				|NN const nurex_fold_edge *behind
-QRS	|nurex_fold_term *|nurex_fold_bridge_arm			\
-				|NN nurex_fold *fold			\
-				|NN SV *wide				\
-				|NULLOK SV *utf8_only			\
-				|NULLOK const nurex_fold_term *repeat	\
-				|NN const nurex_fold_term *atom
-QRS	|SV *	|nurex_fold_bridge_members				\
-				|NN const nurex_fold_edge *first	\
-				|NN const nurex_fold_edge *last 	\
-				|bool left_loop 			\
-				|bool right_loop
-QS	|void	|nurex_fold_build					\
-				|NN nurex_fold *fold			\
-				|NN const nurex_fold_list *list 	\
-				|NN nurex_node *parent
-QS	|void	|nurex_fold_build_text					\
-				|NN nurex_fold *fold			\
-				|NN const nurex_fold_term *run		\
-				|NN nurex_node *parent
-QRS	|SV *	|nurex_fold_byte_members				\
-				|NN const resolved_regclass *set
-QRST	|const resolved_regclass *|nurex_fold_class			\
-				|NN nurex_fold *fold			\
-				|NN const nurex_node *node
-QS	|void	|nurex_fold_class_letters				\
-				|NN const nurex_node *node		\
-				|NN const resolved_regclass *set	\
-				|NN U32 *letters
-QRST	|bool	|nurex_fold_class_run_atom				\
-				|NN const struct nurex_tree *tree	\
-				|NULLOK const nurex_node *node
-QS	|void	|nurex_fold_close					\
-				|NN nurex_fold *fold			\
-				|NN nurex_fold_list *list		\
-				|NN const nurex_fold_edge *prev 	\
-				|NN const nurex_fold_edge *next
-QRS	|bool	|nurex_fold_copy_classes				\
-				|NN nurex_fold *fold			\
-				|NN nurex_fold_list *body		\
-				|NULLOK const nurex_fold_term *part	\
-				|NULLOK const nurex_fold_term *end
-QRST	|bool	|nurex_fold_counts					\
-				|U32 min				\
-				|U32 max
-QRS	|SV *	|nurex_folded_first					\
-				|NN const struct nurex_tree *tree	\
-				|NN const nurex_node *node
-QRST	|nurex_fold_edge|nurex_fold_edge_of				\
-				|NN const nurex_fold_term *term 	\
-				|bool last
-QRST	|nurex_fold_edge|nurex_fold_either				\
-				|nurex_fold_edge edge			\
-				|NN const nurex_fold_edge *other
-QRST	|U32	|nurex_fold_end_letter					\
-				|UV cp
-QS	|void	|nurex_fold_expose_class_run				\
-				|NN nurex_fold *fold			\
-				|NN nurex_fold_list *list
-QRST	|bool	|nurex_fold_exposed					\
-				|NN const nurex_fold_list *list
-QRS	|nurex_fold_term *|nurex_fold_gain				\
-				|NN nurex_fold *fold			\
-				|NN const nurex_fold_term *term 	\
-				|U32 over				\
-				|bool only
-QRS	|bool	|nurex_fold_gain_in_place				\
-				|NN nurex_fold *fold			\
-				|NN const nurex_fold_term *repeat	\
-				|NN const nurex_fold_term *gained
-QRS	|bool	|nurex_fold_has_class					\
-				|NN const nurex_fold_term *term 	\
-				|NN const nurex_fold_term *other
-QRS	|bool	|nurex_fold_has_letter					\
-				|NN const nurex_fold_term *term 	\
-				|UV letter
-QRST	|bool	|nurex_fold_has_verb					\
-				|NN const nurex_fold_list *list
-QS	|void	|nurex_fold_inside					\
-				|NN nurex_fold *fold			\
-				|NN nurex_node *node
-QS	|void	|nurex_fold_join|NN nurex_fold *fold			\
-				|NN nurex_fold_list *list
-QRST	|U32	|nurex_fold_letter					\
-				|UV cp
-QRS	|nurex_fold_term *|nurex_fold_letter_class			\
-				|NN nurex_fold *fold			\
-				|UV letter
-QRS	|SV *	|nurex_fold_letter_members				\
-				|NN SV *members 			\
-				|NN SV *longer				\
-				|U8 flags
-QRST	|nurex_fold_edge|nurex_fold_list_edge				\
-				|NULLOK const nurex_fold_term *term	\
-				|bool last
-QS	|void	|nurex_fold_local_bridges				\
-				|NN nurex_fold *fold			\
-				|NN nurex_fold_list *list
-QRS	|bool	|nurex_fold_loop|NN nurex_fold *fold			\
-				|NN nurex_fold_term *repeat
-QRS	|bool	|nurex_fold_loop_body					\
-				|NN nurex_fold *fold			\
-				|NN const nurex_fold_list *list 	\
-				|bool whole				\
-				|NN nurex_fold_body *body
-QRS	|bool	|nurex_fold_loop_then					\
-				|NN nurex_fold *fold			\
-				|NN nurex_fold_list *list		\
-				|NN const nurex_fold_term *repeat	\
-				|NN nurex_fold_term *run		\
-				|NN nurex_fold_edge *prev		\
-				|NN const nurex_fold_edge *next
-QRST	|bool	|nurex_fold_meet|NN const nurex_fold_edge *last 	\
-				|NN const nurex_fold_edge *first
-QS	|void	|nurex_fold_move|NN nurex_fold *fold			\
-				|NN nurex_fold_list *list
-QRST	|U32	|nurex_fold_needed					\
-				|NN const nurex_fold_term *run		\
-				|bool last
-QRS	|nurex_fold_term *|nurex_fold_new_class 			\
-				|NN nurex_fold *fold			\
-				|NN SV *codepoints			\
-				|NULLOK SV *utf8_only
-QRS	|nurex_node *|nurex_fold_new_node				\
-				|NN struct nurex_tree *tree		\
-				|U16 kind				\
-				|NN const nurex_node *like
-QRST	|U32	|nurex_fold_next_gain					\
-				|NN const U32 *letters			\
-				|U32 over				\
-				|U32 at
-QRST	|nurex_fold_term *|nurex_fold_only				\
-				|NN const nurex_fold_list *list
-QS	|void	|nurex_fold_open|NN nurex_fold *fold			\
-				|NN nurex_fold_list *list		\
-				|NN nurex_fold_term *repeat		\
-				|NN const nurex_fold_edge *prev 	\
-				|NN const nurex_fold_edge *next
-QS	|void	|nurex_fold_open_all					\
-				|NN nurex_fold *fold			\
-				|NN nurex_fold_list *list
-QS	|void	|nurex_fold_open_classes				\
-				|NN nurex_fold *fold			\
-				|NN nurex_fold_list *list
-QS	|void	|nurex_fold_optional					\
-				|NN nurex_fold *fold			\
-				|NN nurex_fold_list *list		\
-				|NN const nurex_fold_list *body 	\
-				|bool lazy
-QRST	|bool	|nurex_fold_pair|UV first				\
-				|UV second
-QST	|void	|nurex_fold_quantify					\
-				|NN nurex_node *node			\
-				|NN const nurex_fold_term *repeat	\
-				|bool possessive
-QS	|void	|nurex_fold_read|NN nurex_fold *fold			\
-				|NN nurex_node *sequence		\
-				|NN nurex_fold_list *list
-QS	|void	|nurex_fold_read_atom					\
-				|NN nurex_fold *fold			\
-				|NN nurex_node *node			\
-				|NN nurex_fold_list *list
-QS	|void	|nurex_fold_read_plain					\
-				|NN nurex_fold *fold			\
-				|NN nurex_fold_term *term
-QS	|void	|nurex_fold_read_words					\
-				|NN nurex_fold *fold			\
-				|NN nurex_fold_list *list		\
-				|NN nurex_fold_term *term
-QRST	|bool	|nurex_fold_repeated					\
-				|NN const nurex_fold_term *term 	\
-				|NN UV *letter
-QS	|void	|nurex_fold_rewrite					\
-				|NN nurex_fold *fold			\
-				|NN nurex_fold_list *list
-QRS	|nurex_fold_term *|nurex_fold_same_class			\
-				|NN nurex_fold *fold			\
-				|NN const nurex_fold_term *term
-QRS	|nurex_fold_ends|nurex_fold_scan				\
-				|NN nurex_fold *fold			\
-				|NN const nurex_node *node
-QS	|void	|nurex_fold_sequence					\
-				|NN nurex_fold *fold			\
-				|NN nurex_node *sequence
-QS	|void	|nurex_fold_set_class					\
-				|NN const nurex_fold *fold		\
-				|NN nurex_node *node			\
-				|NN const resolved_regclass *set
-QRS	|nurex_fold_term *|nurex_fold_spelled				\
-				|NN nurex_fold *fold			\
-				|NULLOK const nurex_fold_term *single	\
-				|U32 x					\
-				|U32 y					\
-				|U32 least
-QRS	|nurex_fold_term *|nurex_fold_term				\
-				|NN nurex_fold *fold			\
-				|U8 kind				\
-				|NULLOK nurex_node *node
-QRST	|bool	|nurex_fold_text|NN nurex_fold *fold			\
-				|NN const nurex_node *node
-QS	|void	|nurex_fold_tidy|NN nurex_fold *fold			\
-				|NN nurex_fold_list *list
-QRS	|bool	|nurex_fold_wanted					\
-				|NN struct nurex_tree *tree		\
-				|bool depends				\
-				|NN bool *other
-QS	|void	|nurex_fold_write_out					\
-				|NN nurex_fold *fold			\
-				|NN nurex_fold_list *list		\
-				|NN const nurex_fold_term *repeat	\
-				|NN const nurex_fold_term *word
-QRS	|bool	|nurex_fold_write_out_class				\
-				|NN nurex_fold *fold			\
-				|NN nurex_fold_list *list		\
-				|NN const nurex_fold_term *repeat
-QS	|void	|nurex_fold_write_out_turns				\
-				|NN nurex_fold *fold			\
-				|NN nurex_fold_term *choice		\
-				|NN const nurex_fold_term *repeat	\
-				|NN const nurex_fold_term **words	\
-				|U32 count				\
-				|NN const nurex_fold_term **picks	\
-				|U32 depth
-QRS	|nurex_edge|nurex_following_edge				\
-				|NN const struct nurex_tree *tree	\
-				|NN const nurex_node *node
-QRST	|bool	|nurex_greedy_repeat					\
-				|NN const nurex_node *node
-QRS	|U32	|nurex_hash_node|NN const struct nurex_tree *tree	\
-				|U32 id 				\
-				|NN const U32 *hashes			\
-				|bool keep_calls
-QS	|void	|nurex_index_tree					\
-				|NN struct nurex_tree *tree
-QRST	|bool	|nurex_in_lookbehind					\
-				|NN const nurex_node *node
-QRST	|bool	|nurex_in_repeat|NN const struct nurex_tree *tree	\
-				|NN const nurex_node *node
-QRST	|bool	|nurex_is_unit	|NN const struct nurex_tree *tree	\
-				|NN const nurex_node *node
-QRST	|bool	|nurex_is_units |NN const nurex_node *node
-QRS	|bool	|nurex_join_folds					\
-				|NN RExC_state_t *pRExC_state		\
-				|bool ask
-QST	|U32	|nurex_join_literals					\
-				|NN struct nurex_tree *tree		\
-				|U32 id 				\
-				|U32 previous				\
-				|bool utf8
-QRST	|U16	|nurex_join_op	|U16 op
-QRS	|bool	|nurex_leads	|NN const struct nurex_tree *tree	\
-				|NN const nurex_unit *units		\
-				|unsigned count 			\
-				|unsigned at				\
-				|NULLOK const nurex_node *node		\
-				|NN const nurex_node *top		\
-				|NN unsigned *steps
-QRS	|bool	|nurex_leads_unit					\
-				|NN const struct nurex_tree *tree	\
-				|NN const nurex_unit *units		\
-				|unsigned count 			\
-				|unsigned at				\
-				|NN const nurex_unit *unit
-QRS	|bool	|nurex_letter_edge					\
-				|NN const struct nurex_tree *tree	\
-				|NN const nurex_node *node		\
-				|NN nurex_edge *edge
-QRST	|nurex_node *|nurex_live_sibling				\
-				|NULLOK nurex_node *node
-QRST	|bool	|nurex_loop_candidate					\
-				|NN const nurex_node *node
-QRS	|bool	|nurex_loop_edge|NN const struct nurex_tree *tree	\
-				|NN const nurex_node *node		\
-				|NN nurex_edge *edge
-QRS	|bool	|nurex_loop_stop|NN const struct nurex_tree *tree	\
-				|NN const nurex_node *node		\
-				|NN nurex_stop *stop
-QS	|void	|nurex_make_fail|NN struct nurex_tree *tree		\
-				|NN nurex_node *sequence		\
-				|bool keep
-QS	|void	|nurex_mark_nonfolding					\
-				|NN struct nurex_tree *tree
-QS	|void	|nurex_merge_edges					\
-				|NN nurex_edge *into			\
-				|NN const nurex_edge *other
-QST	|void	|nurex_move_repeat_minima				\
-				|NN nurex_node *first			\
-				|NULLOK const nurex_node *end		\
-				|U32 minimum
-QRST	|U32	|nurex_next_written_fold				\
-				|NN SV *written 			\
-				|bool byte_pattern			\
-				|U32 at
-QRST	|const nurex_node *|nurex_node_after				\
-				|NN const nurex_node *node		\
-				|NN const nurex_node *top
-QRS	|bool	|nurex_one_way_arm					\
-				|NN const struct nurex_tree *tree	\
-				|NN const nurex_node *arm
-QRS	|bool	|nurex_one_way_loop					\
-				|NN const struct nurex_tree *tree	\
-				|NN const nurex_node *group		\
-				|NN const nurex_edge *suffix		\
-				|NULLOK const nurex_edge *guards	\
-				|unsigned guarded
-QRS	|bool	|nurex_plain_body					\
-				|NN const struct nurex_tree *tree	\
-				|NN const nurex_node *assertion 	\
-				|U32 id 				\
-				|NN nurex_edge *edge
-QRST	|bool	|nurex_plain_group					\
-				|NN const nurex_node *node
-QRST	|const nurex_node *|nurex_plain_word				\
-				|NN const nurex_node *node
-QS	|void	|nurex_plan_fold_class_runs				\
-				|NN struct nurex_tree *tree
-QRS	|nurex_repeat_rewrite *|nurex_plan_repeat_rewrites		\
-				|NN const struct nurex_tree *tree
-QRS	|bool	|nurex_possessify					\
-				|NN struct nurex_tree *tree
-QRS	|bool	|nurex_possessify_arm					\
-				|NN const struct nurex_tree *tree	\
-				|NN const nurex_node *seq		\
-				|NN const nurex_edge *following 	\
-				|NULLOK const nurex_edge *beyond	\
-				|unsigned beyond_count			\
-				|NULLOK const nurex_node *outside	\
-				|unsigned depth 			\
-				|U8 final
-QRS	|bool	|nurex_possessify_terminal				\
-				|NN const struct nurex_tree *tree	\
-				|NN const nurex_node *seq
-QS	|void	|nurex_project_fold_classes				\
-				|NN struct nurex_tree *tree
-QRS	|bool	|nurex_read_units					\
-				|NN const struct nurex_tree *tree	\
-				|NULLOK const nurex_node *node		\
-				|NN nurex_unit *units			\
-				|NN unsigned *count
-QRST	|bool	|nurex_removed_by_joining				\
-				|NN const nurex_node *node
-QS	|void	|nurex_renumber |NN struct nurex_tree *tree
-QRST	|const nurex_node *|nurex_repeat_word				\
-				|NN const nurex_node *group
-QST	|void	|nurex_replace	|NN nurex_node *old_node		\
-				|NN nurex_node *replacement
-QRST	|bool	|nurex_reports_in_match 				\
-				|NN const RExC_state_t *pRExC_state
-QS	|void	|nurex_rewrite_tree					\
-				|NN RExC_state_t *pRExC_state
-QRS	|bool	|nurex_run_arms |NN const struct nurex_tree *tree	\
-				|NN const nurex_node *group
-QRST	|bool	|nurex_same_folds					\
-				|NN const nurex_node *a 		\
-				|NN const nurex_node *b
-QRS	|bool	|nurex_same_list|NULLOK SV *a				\
-				|NULLOK SV *b
-QRS	|bool	|nurex_same_node|NN const struct nurex_tree *tree	\
-				|NN const nurex_node *a 		\
-				|NN const nurex_node *b
-QRS	|bool	|nurex_same_repeat_atom 				\
-				|NN const struct nurex_tree *tree	\
-				|NN const nurex_node *a 		\
-				|NN const nurex_node *b
-QRS	|bool	|nurex_same_tree|NN const struct nurex_tree *tree	\
-				|NN const nurex_node *a 		\
-				|NN const nurex_node *b
-QRST	|bool	|nurex_separate_depends 				\
-				|NN const struct nurex_tree *tree	\
-				|NN const nurex_node *left		\
-				|NN const nurex_node *right
-QS	|void	|nurex_show_rewrite					\
-				|NN const struct nurex_tree *tree
-QRS	|bool	|nurex_single_test					\
-				|NN const struct nurex_tree *tree	\
-				|NN const nurex_node *assertion 	\
-				|NN nurex_edge *edge
-QST	|void	|nurex_split_fold					\
-				|NN struct nurex_tree *tree		\
-				|NN nurex_node *first			\
-				|NN nurex_node *next			\
-				|bool utf8
-QRS	|bool	|nurex_split_members					\
-				|NN resolved_regclass *set		\
-				|NN SV *chars				\
-				|NULLOK SV *narrow
-QRS	|bool	|nurex_stop_takes					\
-				|NN const struct nurex_tree *tree	\
-				|NN const nurex_stop *stop		\
-				|NN const nurex_unit *unit
-QRS	|bool	|nurex_sum_repeats					\
-				|NN const RExC_state_t *pRExC_state
-QRS	|bool	|nurex_unit_continues					\
-				|NN const struct nurex_tree *tree	\
-				|NN const nurex_unit *unit		\
-				|UV letter
-QRS	|bool	|nurex_unit_covers					\
-				|NN const struct nurex_tree *tree	\
-				|NN const nurex_unit *test		\
-				|NN const nurex_unit *unit
-QRS	|bool	|nurex_unit_edge|NN const struct nurex_tree *tree	\
-				|NN const nurex_unit *unit		\
-				|bool exact				\
-				|NN nurex_edge *edge
-QRS	|bool	|nurex_unit_inside					\
-				|NN const struct nurex_tree *tree	\
-				|NN const nurex_unit *unit
-QRS	|bool	|nurex_unit_letter					\
-				|NN const struct nurex_tree *tree	\
-				|NN const nurex_node *node		\
-				|U32 at 				\
-				|NN UV *letter				\
-				|NN STRLEN *step
-QRS	|bool	|nurex_way_continues					\
-				|NN const struct nurex_tree *tree	\
-				|UV letter				\
-				|NULLOK const nurex_node *node		\
-				|NN const nurex_node *top		\
-				|NN unsigned *steps
-# if defined(DEBUGGING)
-QST	|void	|nurex_check_index					\
-				|NN const struct nurex_tree *tree	\
-				|U32 captures
-QS	|void	|nurex_deparse	|NN const struct nurex_tree *tree	\
-				|enum nurex_display mode
-QRS	|bool	|nurex_deparse_node					\
-				|NN nurex_printer *printer		\
-				|NN const nurex_node *node		\
-				|U32 slot
-QS	|void	|nurex_deparse_span					\
-				|NN nurex_printer *printer		\
-				|U32 from				\
-				|U32 to
-QRS	|const char *|nurex_display_pattern				\
-				|NN const char *source			\
-				|STRLEN len				\
-				|bool utf8
-QS	|void	|nurex_dump_edges					\
-				|NN const struct nurex_tree *tree
-QS	|void	|nurex_indent	|NN nurex_printer *printer		\
-				|U32 depth
-QRST	|bool	|nurex_output_letter					\
-				|NN const struct nurex_tree *tree	\
-				|NN const nurex_node *node		\
-				|bool later
-QS	|void	|nurex_print_bounds					\
-				|NN SV *out				\
-				|U32 min				\
-				|U32 max
-QS	|void	|nurex_print_class					\
-				|NN SV *out				\
-				|NN SV *set				\
-				|NN const struct nurex_tree *tree
-QS	|void	|nurex_print_hex|NN SV *out				\
-				|UV cp					\
-				|bool utf8
-QS	|void	|nurex_print_tree					\
-				|NN SV *out				\
-				|NN const struct nurex_tree *tree	\
-				|NN const nurex_node *node
-QRS	|SV *	|nurex_render	|NN const struct nurex_tree *tree	\
-				|enum nurex_display mode
-# endif /* defined(DEBUGGING) */
-#endif /* defined(PERL_IN_REGCOMP_NUREX_REWRITE_C) */
 #if defined(PERL_IN_REGCOMP_STUDY_C)
 ES	|void	|collapse_nested_plus					\
 				|NN regnode *bol

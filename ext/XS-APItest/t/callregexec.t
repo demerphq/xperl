@@ -120,12 +120,12 @@ sub try {
 # full subject end. A minimum end in that gap must reject it.
 {
     my @patterns = (
-        do { no re 'nurex'; qr/\d+$/ },
-        do { use re 'nurex'; qr/\d+$/ },
+        do { no re 'iirex'; qr/\d+$/ },
+        do { use re 'iirex'; qr/\d+$/ },
     );
     for my $re (@patterns) {
         my $s = "x1\n";
-        my $compiler = re::_is_nurex($re) ? 'nurex' : 'core';
+        my $compiler = re::_is_iirex($re) ? 'iirex' : 'core';
         ok callregexec($re, 0, 3, 2, $s, 0),
             "$compiler accepts a digit suffix ending at the minimum end";
         is regcapture($re, 0), '1', "$compiler leaves out the final newline";
@@ -138,8 +138,8 @@ sub try {
 # scan has to leave a partial character to the ordinary matcher.
 {
     my @patterns = (
-        do { no re 'nurex'; qr/\s+\z/ },
-        do { use re 'nurex'; qr/\s+\z/ },
+        do { no re 'iirex'; qr/\s+\z/ },
+        do { use re 'iirex'; qr/\s+\z/ },
     );
     my $s = "\x{2003}";
     my $end = do { use bytes; length($s) - 1 };

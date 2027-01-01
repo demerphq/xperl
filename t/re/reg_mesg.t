@@ -509,7 +509,7 @@ my @death_only_under_strict = (
                                       => 'POSIX syntax [: :] belongs inside character classes {#} m/[[:cntrl:]][:^ascii:]{#}\x{100}/',
     'm/[[:ascii]]\x{100}/' => "Assuming NOT a POSIX class since there is no terminating ':' {#} m/[[:ascii{#}]]\\x{100}/",
                            => "Assuming NOT a POSIX class since there is no terminating ':' {#} m/[[:ascii{#}]]\\x{100}/",
-    q{no re "nurex"; m/(?[[:word]])\x{100}/} => "Assuming NOT a POSIX class since there is no terminating ':' {#} m/(?[[:word{#}]])\\x{100}/",
+    q{no re "iirex"; m/(?[[:word]])\x{100}/} => "Assuming NOT a POSIX class since there is no terminating ':' {#} m/(?[[:word{#}]])\\x{100}/",
                              => "Assuming NOT a POSIX class since there is no terminating ':' {#} m/(?[[:word{#}]])\\x{100}/",
     "m'\\y\\x{100}'" => 'Unrecognized escape \y passed through {#} m/\y{#}\x{100}/',
                      => 'Unrecognized escape \y {#} m/\y{#}\x{100}/',
@@ -567,14 +567,14 @@ my @death_only_under_strict = (
                     'Useless (?c) - use /gc modifier {#} m/(?ogc{#})\x{100}/',
                   ],
                       => 'Useless (?o) - use /o modifier {#} m/(?o{#}gc)\x{100}/',
-    'no re "nurex"; /[:blank]\x{100}/' => 'POSIX syntax [: :] belongs inside character classes (but this one isn\'t fully valid) {#} m/[:blank{#}]\x{100}/',
+    'no re "iirex"; /[:blank]\x{100}/' => 'POSIX syntax [: :] belongs inside character classes (but this one isn\'t fully valid) {#} m/[:blank{#}]\x{100}/',
                         => 'POSIX syntax [: :] belongs inside character classes (but this one isn\'t fully valid) {#} m/[:blank{#}]\x{100}/',
     # [perl # 8904]
     '/[[:digit]]\x{100}/' => 'Assuming NOT a POSIX class since there is no terminating \':\' {#} m/[[:digit{#}]]\x{100}/',
                           => 'Assuming NOT a POSIX class since there is no terminating \':\' {#} m/[[:digit{#}]]\x{100}/',
     '/[[:digit:foo]\x{100}/' => 'Assuming NOT a POSIX class since there is no terminating \']\' {#} m/[[:digit:{#}foo]\x{100}/',
                              => 'Assuming NOT a POSIX class since there is no terminating \']\' {#} m/[[:digit:{#}foo]\x{100}/',
-    'no re "nurex"; /[[:DIGIT]]\x{100}/' => [ 'Assuming NOT a POSIX class since the name must be all lowercase letters {#} m/[[:DIGIT{#}]]\x{100}/',
+    'no re "iirex"; /[[:DIGIT]]\x{100}/' => [ 'Assuming NOT a POSIX class since the name must be all lowercase letters {#} m/[[:DIGIT{#}]]\x{100}/',
                                'Assuming NOT a POSIX class since there is no terminating \':\' {#} m/[[:DIGIT{#}]]\x{100}/',
                            ],
                           => 'Assuming NOT a POSIX class since the name must be all lowercase letters {#} m/[[:DIGIT{#}]]\x{100}/',
@@ -756,7 +756,7 @@ my @warning = (
     '/(?{1}){3}\x{100}/' => 'Quantifier unexpected on zero-length expression in regex m/(?{1}){3}\x{100}/',
     '/(?{1}){1}\x{100}/' => 'Quantifier unexpected on zero-length expression in regex m/(?{1}){1}\x{100}/',
     # Only the old compiler warns about an optional block
-    'no re "nurex"; m/(?:(?{1}))?\x{100}/' => 'Quantifier unexpected on zero-length expression in regex m/(?:(?{1}))?\x{100}/',
+    'no re "iirex"; m/(?:(?{1}))?\x{100}/' => 'Quantifier unexpected on zero-length expression in regex m/(?:(?{1}))?\x{100}/',
     '/(?:(?=a)(?{1})){3}\x{100}/' => 'Quantifier unexpected on zero-length expression in regex m/(?:(?=a)(?{1})){3}\x{100}/',
     '/(?:(?=a)(?{1}))*\x{100}/' => '(?:(?=a)(?{1}))* matches null string many times {#} m/(?:(?=a)(?{1}))*{#}\x{100}/',
     '/(?:(?=a)(?{1}))?\x{100}/' => "",
@@ -790,40 +790,40 @@ my @warning = (
     "/[alnum]/" => "",
     "/[^alnum]/" => "",
     # The old compiler takes these for a POSIX class with a few mistakes. What
-    # nurex says of such texts is tested near the end of this file.
-    'no re "nurex"; /[[:di#it:foo]\x{100}/x' => 'Assuming NOT a POSIX class since there is no terminating \']\' {#} m/[[:di#it:{#}foo]\x{100}/',
-    'no re "nurex"; /[[:dgit]]\x{100}/' => [ 'Assuming NOT a POSIX class since there is no terminating \':\' {#} m/[[:dgit{#}]]\x{100}/',
+    # iirex says of such texts is tested near the end of this file.
+    'no re "iirex"; /[[:di#it:foo]\x{100}/x' => 'Assuming NOT a POSIX class since there is no terminating \']\' {#} m/[[:di#it:{#}foo]\x{100}/',
+    'no re "iirex"; /[[:dgit]]\x{100}/' => [ 'Assuming NOT a POSIX class since there is no terminating \':\' {#} m/[[:dgit{#}]]\x{100}/',
                               $only_strict_marker . 'Unescaped literal \']\' {#} m/[[:dgit]]{#}\x{100}/',
                             ],
-    'no re "nurex"; /[[:dgit:foo]\x{100}/' => 'Assuming NOT a POSIX class since there is no terminating \']\' {#} m/[[:dgit:{#}foo]\x{100}/',
+    'no re "iirex"; /[[:dgit:foo]\x{100}/' => 'Assuming NOT a POSIX class since there is no terminating \']\' {#} m/[[:dgit:{#}foo]\x{100}/',
     '/[[:dgt]]\x{100}/' => $only_strict_marker . 'Unescaped literal \']\' {#} m/[[:dgt]]{#}\x{100}/',      # Far enough away from a real class to not be recognized as one
     '/[[:dgt:foo]\x{100}/' => "",
-    'no re "nurex"; /[[digit]\x{100}/' => [ 'Assuming NOT a POSIX class since there must be a starting \':\' {#} m/[[{#}digit]\x{100}/',
+    'no re "iirex"; /[[digit]\x{100}/' => [ 'Assuming NOT a POSIX class since there must be a starting \':\' {#} m/[[{#}digit]\x{100}/',
                              'Assuming NOT a POSIX class since there is no terminating \':\' {#} m/[[digit{#}]\x{100}/',
                            ],
-    'no re "nurex"; /[[alpha]]\x{100}/' => [ 'Assuming NOT a POSIX class since there must be a starting \':\' {#} m/[[{#}alpha]]\x{100}/',
+    'no re "iirex"; /[[alpha]]\x{100}/' => [ 'Assuming NOT a POSIX class since there must be a starting \':\' {#} m/[[{#}alpha]]\x{100}/',
                               'Assuming NOT a POSIX class since there is no terminating \':\' {#} m/[[alpha{#}]]\x{100}/',
                               $only_strict_marker . 'Unescaped literal \']\' {#} m/[[alpha]]{#}\x{100}/',
                            ],
-    'no re "nurex"; /[[^word]\x{100}/' => [ 'Assuming NOT a POSIX class since the \'^\' must come after the colon {#} m/[[^{#}word]\x{100}/',
+    'no re "iirex"; /[[^word]\x{100}/' => [ 'Assuming NOT a POSIX class since the \'^\' must come after the colon {#} m/[[^{#}word]\x{100}/',
                               'Assuming NOT a POSIX class since there must be a starting \':\' {#} m/[[^{#}word]\x{100}/',
                               'Assuming NOT a POSIX class since there is no terminating \':\' {#} m/[[^word{#}]\x{100}/',
                             ],
-    'no re "nurex"; /[[   ^   :   x d i g i t   :   ]   ]\x{100}/' => [ 'Assuming NOT a POSIX class since no blanks are allowed in one {#} m/[[   {#}^   :   x d i g i t   :   ]   ]\x{100}/',
+    'no re "iirex"; /[[   ^   :   x d i g i t   :   ]   ]\x{100}/' => [ 'Assuming NOT a POSIX class since no blanks are allowed in one {#} m/[[   {#}^   :   x d i g i t   :   ]   ]\x{100}/',
                                                'Assuming NOT a POSIX class since the \'^\' must come after the colon {#} m/[[   ^{#}   :   x d i g i t   :   ]   ]\x{100}/',
                                                'Assuming NOT a POSIX class since no blanks are allowed in one {#} m/[[   ^   {#}:   x d i g i t   :   ]   ]\x{100}/',
                                                'Assuming NOT a POSIX class since no blanks are allowed in one {#} m/[[   ^   :   {#}x d i g i t   :   ]   ]\x{100}/',
                                                'Assuming NOT a POSIX class since no blanks are allowed in one {#} m/[[   ^   :   x d i g i t   :   ]{#}   ]\x{100}/',
                                                $only_strict_marker . 'Unescaped literal \']\' {#} m/[[   ^   :   x d i g i t   :   ]   ]{#}\x{100}/',
                             ],
-    'no re "nurex"; /[foo:lower:]]\x{100}/' => [ 'Assuming NOT a POSIX class since it doesn\'t start with a \'[\' {#} m/[foo{#}:lower:]]\x{100}/',
+    'no re "iirex"; /[foo:lower:]]\x{100}/' => [ 'Assuming NOT a POSIX class since it doesn\'t start with a \'[\' {#} m/[foo{#}:lower:]]\x{100}/',
                                   $only_strict_marker . 'Unescaped literal \']\' {#} m/[foo:lower:]]{#}\x{100}/',
                                 ],
-    'no re "nurex"; /[[;upper;]]\x{100}/' => [ 'Assuming NOT a POSIX class since a semi-colon was found instead of a colon {#} m/[[;{#}upper;]]\x{100}/',
+    'no re "iirex"; /[[;upper;]]\x{100}/' => [ 'Assuming NOT a POSIX class since a semi-colon was found instead of a colon {#} m/[[;{#}upper;]]\x{100}/',
                                 'Assuming NOT a POSIX class since a semi-colon was found instead of a colon {#} m/[[;upper;]{#}]\x{100}/',
                                 $only_strict_marker . 'Unescaped literal \']\' {#} m/[[;upper;]]{#}\x{100}/',
                               ],
-    'no re "nurex"; /[foo;punct;]]\x{100}/' => [ 'Assuming NOT a POSIX class since it doesn\'t start with a \'[\' {#} m/[foo{#};punct;]]\x{100}/',
+    'no re "iirex"; /[foo;punct;]]\x{100}/' => [ 'Assuming NOT a POSIX class since it doesn\'t start with a \'[\' {#} m/[foo{#};punct;]]\x{100}/',
                                   'Assuming NOT a POSIX class since a semi-colon was found instead of a colon {#} m/[foo;{#}punct;]]\x{100}/',
                                   'Assuming NOT a POSIX class since a semi-colon was found instead of a colon {#} m/[foo;punct;]{#}]\x{100}/',
                                   $only_strict_marker . 'Unescaped literal \']\' {#} m/[foo;punct;]]{#}\x{100}/',
@@ -1510,7 +1510,7 @@ for my $strict ("",  "no warnings 'experimental::re_strict'; use re 'strict';") 
     for (['[[:alpha;]]', "a"], ['[[:^alpha;]]', "1"]) {
         my ($class, $member) = @$_;
         my @got = capture_warnings(sub {
-            no re 'nurex';
+            no re 'iirex';
             my $qr = eval "qr/^$class\$/";
             like("a]", $qr, "$class is a class and a ']'");
             like(":]", $qr, "... with the ':' in the class");
@@ -1524,7 +1524,7 @@ for my $strict ("",  "no warnings 'experimental::re_strict'; use re 'strict';") 
     # The same goes for a name that is misspelt as well
     for my $class ('[[:alhpa;]]', '[[:^alhpa;]]') {
         my @got = capture_warnings(sub {
-            no re 'nurex';
+            no re 'iirex';
             my $qr = eval "qr/^$class\$/";
             like("a]", $qr, "$class is a class and a ']'");
             unlike("a", $qr, "... and it needs the ']'");
@@ -1615,12 +1615,12 @@ for my $strict ("",  "no warnings 'experimental::re_strict'; use re 'strict';") 
              "... and is an error under strict");
     }
 
-    # To the old compiler the ^ is not alone here. t/re/nurex_syntax.t has this
-    # for nurex.
+    # To the old compiler the ^ is not alone here. t/re/iirex_syntax.t has this
+    # for iirex.
     {
         my @got = capture_warnings(sub {
             use warnings;
-            no re 'nurex';
+            no re 'iirex';
             my $regex = '(?:^(?:)){b';
             qr/$regex/;
         });
@@ -1643,13 +1643,13 @@ for my $strict ("",  "no warnings 'experimental::re_strict'; use re 'strict';") 
         my $error;
         capture_warnings(sub {
             eval q{no warnings 'experimental::re_strict'; use re 'strict';
-                   use re 'nurex'; qr/$pattern/};
+                   use re 'iirex'; qr/$pattern/};
             $error = $@;
         });
-        is($error, '', "nurex accepts $pattern under strict");
+        is($error, '', "iirex accepts $pattern under strict");
         capture_warnings(sub {
             eval q{no warnings 'experimental::re_strict'; use re 'strict';
-                   no re 'nurex'; qr/$pattern/};
+                   no re 'iirex'; qr/$pattern/};
             $error = $@;
         });
         isnt($error, '', "the old compiler refuses $pattern under strict");
@@ -1658,10 +1658,10 @@ for my $strict ("",  "no warnings 'experimental::re_strict'; use re 'strict';") 
         my $error;
         capture_warnings(sub {
             eval q{no warnings 'experimental::re_strict'; use re 'strict';
-                   use re 'nurex'; qr/$pattern/};
+                   use re 'iirex'; qr/$pattern/};
             $error = $@;
         });
-        isnt($error, '', "nurex refuses $pattern under strict");
+        isnt($error, '', "iirex refuses $pattern under strict");
     }
 }
 
@@ -1711,8 +1711,8 @@ for my $strict ("",  "no warnings 'experimental::re_strict'; use re 'strict';") 
         '[[:alpha:]\d-#4z]',
     );
 
-    # Nurex gives one message for each place, about what has to be there
-    my @nurex = (
+    # iiRex gives one message for each place, about what has to be there
+    my @iirex = (
         '[[:alpha#1\d-#4z]',
         '[[:alpha#1\8#5]',
         '[[:alpha#1\18#6]',
@@ -1782,8 +1782,8 @@ for my $strict ("",  "no warnings 'experimental::re_strict'; use re 'strict';") 
         '[:[x:]',
     );
 
-    for my $nurex (0, 1) {
-        for my $marked (@both, $nurex ? @nurex : @old) {
+    for my $iirex (0, 1) {
+        for my $marked (@both, $iirex ? @iirex : @old) {
             my $regex = $marked =~ s/#[1-9a-d]//gr;
             my @want;
             while ($marked =~ /#([1-9a-d])/g) {
@@ -1793,12 +1793,12 @@ for my $strict ("",  "no warnings 'experimental::re_strict'; use re 'strict';") 
             }
 
             my @got = capture_warnings(sub {
-                $nurex ? eval { use re 'nurex'; qr/$regex/ }
-                       : eval { no re 'nurex'; qr/$regex/ };
+                $iirex ? eval { use re 'iirex'; qr/$regex/ }
+                       : eval { no re 'iirex'; qr/$regex/ };
             });
             s/ at \S+ line \d+\.\n\z// for @got;
             is(join("\n", sort @got), join("\n", sort @want),
-               ($nurex ? "nurex" : "the old compiler")
+               ($iirex ? "iirex" : "the old compiler")
                . " gives each warning for m/$regex/");
         }
     }

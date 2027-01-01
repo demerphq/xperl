@@ -299,7 +299,7 @@ SKIP: {
     skip 'the expected start-class opcodes are for ASCII builds', scalar @kinds
         if ord('A') != 65;
     my $trace = fresh_perl(q{
-        use re 'nurex', 'optimization';
+        use re 'iirex', 'optimization';
         use re Debug => 'EXECUTE';
         my $e = chr utf8::unicode_to_native(0xe9);
         my $nbsp = chr utf8::unicode_to_native(0xa0);

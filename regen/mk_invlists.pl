@@ -4383,7 +4383,7 @@ output_WB_table();
 switch_pound_if('Multi_char_fold_starts', 'PERL_IN_REGCOMP_TRIE_C');
 output_multi_char_fold_starts();
 
-switch_pound_if('Posix_class_relations', 'PERL_IN_REGCOMP_NUREX_REWRITE_C');
+switch_pound_if('Posix_class_relations', 'PERL_IN_REGCOMP_IIREX_REWRITE_C');
 output_posix_class_relations();
 output_multi_char_folds();
 
