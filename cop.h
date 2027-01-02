@@ -1096,8 +1096,6 @@ struct block {
 /* What an operator such as m//g, s///g or split passes to all of its
  * searches as the 'data' argument of the matcher. All zero to begin with. */
 typedef struct {
-    bool marks_cleared;     /* A pattern that code returned has cleared
-                             * $REGMARK. */
     bool subject_changed;   /* Code or a verb gave the scalar another
                              * value. Offsets into the string being matched
                              * are no longer a pos() for it. */
@@ -1256,12 +1254,10 @@ struct context {
 #define CXp_SUBJECT_UTF8 0x20	/* SvUTF8() of the string matched */
 /* The regexec_op_state between searches. A field of struct subst for it
  * would make every context larger. */
-#define CXp_MARKS_CLEARED 0x40
 #define CXp_SUBJECT_CHANGED 0x80
 #define CxOP_STATE_set(cx, state)                                       \
     ((cx)->cx_type = ((cx)->cx_type                                     \
-                      & ~(CXp_MARKS_CLEARED | CXp_SUBJECT_CHANGED))     \
-                   | ((state).marks_cleared ? CXp_MARKS_CLEARED : 0)    \
+                      & ~CXp_SUBJECT_CHANGED)                           \
                    | ((state).subject_changed ? CXp_SUBJECT_CHANGED : 0))
 
 #define CxTYPE(c)	((c)->cx_type & CXTYPEMASK)

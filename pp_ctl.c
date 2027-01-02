@@ -808,7 +808,6 @@ PP(pp_substcont)
          * string of the other encoding, so tell the engine the encoding
          * of the string we are matching */
         regexec_op_state op_state = {
-            .marks_cleared   = cBOOL(cx->cx_type & CXp_MARKS_CLEARED),
             .subject_changed = cBOOL(cx->cx_type & CXp_SUBJECT_CHANGED)
         };
         const MAGIC * const mg = mg_find_mglob(cx->sb_targ);

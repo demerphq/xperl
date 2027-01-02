@@ -1860,14 +1860,6 @@ its name only while the matcher keeps the result of that call.
 
 =item *
 
-A code block in a pattern with a named verb no longer sees the value of
-C<$REGMARK> that an earlier match left.  It is now false in the block
-until the match sets it.  When only a pattern returned by C<(??{...})>
-has the verb, that is so from the point where the match first enters
-such a pattern.  C<$REGERROR> still has the value from the match before.
-
-=item *
-
 After a failed match, C<$REGERROR> could be set to 1 instead of the name
 of the verb that caused the failure, depending on which start positions
 the optimizer let the engine skip.  It now holds the name from the last

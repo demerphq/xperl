@@ -6495,16 +6495,6 @@ S_note_subject_change(pTHX_ const regmatch_info *reginfo)
     }
 }
 
-/* Clear $REGMARK for a new operation, so that a code block in it reads only
- * a name of its own match there. $REGERROR stays as it is. No name of a
- * match that is still running is ever put in it, so what a block reads there
- * can only be from before. */
-static void
-S_clear_match_mark(pTHX_ const regmatch_info *reginfo)
-{
-    S_set_match_mark(aTHX_ get_sv("REGMARK", 1), &PL_sv_no, reginfo);
-}
-
 /*
  - regexec_flags - match a regexp against a string
  */
@@ -6878,21 +6868,13 @@ Perl_regexec_flags(pTHX_ REGEXP * const rx, char *stringarg, char *strend,
     reginfo->till = stringarg + minend;
     reginfo->search_start = (flags & REXEC_GLOBAL_MATCH) ? stringarg : NULL;
 
-    /* Only a code block can read the marks before the search publishes
-     * its own. A later search of m//g, s///g or split leaves the values
-     * from the matches before it. */
-    if (prog->extflags & RXf_EVAL_SEEN) {
-        /* before the marks change it */
+    /* $REGMARK and $REGERROR keep the values from before the search until it
+     * ends, so a code block can read them. Only a name on its own path hides
+     * the old $REGMARK from it, while it runs. */
+    if (prog->extflags & RXf_EVAL_SEEN)
         reginfo->subject_changed
             = reginfo->op_state
               && match_subject_changed(sv, reginfo->op_state);
-
-        if (UNLIKELY(prog->intflags & PREGf_VERBARG_SEEN)
-            && !(flags & REXEC_KEEP_MARKS_ON_FAIL))
-        {
-            S_clear_match_mark(aTHX_ reginfo);
-        }
-    }
 
     progi->depth++;
 
@@ -13792,18 +13774,7 @@ S_regmatch_body(pTHX_ regmatch_info *reginfo, char *startpos, regnode *prog,
                  * copies of those before the pattern goes. */
                 if (re->intflags & PREGf_VERBARG_SEEN) {
                     regmatch_info_aux *aux = reginfo->info_aux;
-                    bool *const cleared = reginfo->op_state
-                        ? &reginfo->op_state->marks_cleared
-                        : &reginfo->returned_verb;
 
-                    /* The search could not know at its start that it would
-                     * get here. */
-                    if (   !(ReANY(reginfo->prog)->intflags & PREGf_VERBARG_SEEN)
-                        && !*cleared)
-                    {
-                        *cleared = true;
-                        S_clear_match_mark(aTHX_ reginfo);
-                    }
                     reginfo->returned_verb = true;
 
                     if (!aux->eval_rx) {

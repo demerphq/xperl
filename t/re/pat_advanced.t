@@ -2206,15 +2206,15 @@ PROG
         my $seen;
         my @cases = (
             [ qr/\A(?:(??{'a(*ACCEPT:n)c'})x)?a(?{$seen = $REGMARK})ab\z/,
-              '', 1, 'abandoned returned pattern' ],
+              'previous', 1, 'abandoned returned pattern' ],
             [ qr/\A(?(DEFINE)(a(*ACCEPT:n)c))(?:(?1)x)?a(?{$seen = $REGMARK})ab\z/,
-              '', 1, 'abandoned subpattern call' ],
+              'previous', 1, 'abandoned subpattern call' ],
             [ qr/\A(*:o)(?:(??{'a(*ACCEPT:n1)'})x)?
                          (?:(*:p)(??{'a(*ACCEPT:n2)'})x)?
                          a(?{$seen = $REGMARK})ab\z/x,
               'o', 'o', 'two abandoned returned patterns' ],
             [ qr/\A(??{'a(?:a(*ACCEPT:n))?'})ab(?{$seen = $REGMARK})\z/,
-              '', 1, 'retried returned pattern' ],
+              'previous', 1, 'retried returned pattern' ],
             [ qr/\A(??{'a(*ACCEPT:n)c'})ab(?{$seen = $REGMARK})\z/,
               'n', 'n', 'successful returned pattern' ],
         );
@@ -2235,7 +2235,7 @@ PROG
         ok('a' =~ /\A(?:a(*:M)(?{push @seen, $REGMARK})x
                        |a(?{push @seen, $REGMARK}))/x,
            'a later alternative succeeds without the mark');
-        is(join(' ', @seen), 'M ', 'each block sees its own path');
+        is(join('|', @seen), 'M|old mark', 'each block sees its own path');
 
         ok('aa' =~ /\Aa(*:a)(??{$REGMARK})\z/,
            'a returned pattern can use the current mark as its source');
@@ -2248,7 +2248,7 @@ PROG
         ok('ab' =~ /a(*:M)(?{push @seen, $REGMARK, $REGERROR})[xz]
                     |b(?{push @seen, $REGMARK, $REGERROR})/x,
            'a later start succeeds without the mark');
-        is(join('|', @seen), 'M|old error||old error',
+        is(join('|', @seen), 'M|old error|old mark|old error',
            'the earlier attempt does not change the later block view');
     }
 
@@ -2301,10 +2301,10 @@ PROG
     }
 
     {
-        # A match that can set $REGMARK and $REGERROR clears $REGMARK
-        # once, as it begins. What a code block sees then does not depend
-        # on the start positions the optimizer skips, so list the values
-        # without repeats.
+        # A match leaves $REGMARK and $REGERROR alone until it ends. A code
+        # block sees the values from before it, except for a name on its own
+        # path. How often it runs depends on the start positions that the
+        # optimizer skips, so list the values without repeats.
         my ($calls, @seen);
         my $see = sub {
             my $now = join '/', map { $_ // 'undef' } $REGMARK, $REGERROR;
@@ -2330,51 +2330,56 @@ PROG
             # description, code, values seen, values afterwards
             [ 'a verb, several starts',
               sub { 'zzab' =~ /(?{$see->()})(?:a|z)[bc](*:y)/ },
-              '/', 'y/' ],
+              'x/', 'y/' ],
             [ 'a verb, one start',
               sub { 'zzab' =~ /(?{$see->()})ab(*:y)/ },
-              '/', 'y/' ],
+              'x/', 'y/' ],
+            [ 'after a verb without a name',
+              sub { 'zzab' =~ /a(*PRUNE)(?{$see->()})/ },
+              'x/', '1/' ],
             [ 'no verb',
               sub { 'zzab' =~ /(?{$see->()})(?:a|z)[bc]/ },
               'x/', 'x/' ],
             [ 'a failed match',
               sub { 'zza' =~ /(?{$see->()})z(*:y)[qr]/ },
-              '/', '/y' ],
+              'x/', '/y' ],
             [ 'a name on a failed path',
               sub { 'zab' =~ /(?{$see->()})(?:z(*:y)q|a)/ },
-              '/', '1/' ],
+              'x/', '1/' ],
             [ 'list m//g',
               sub { my @got = 'abzz' =~ /(?{$see->()})(?:a(*:A)|b(*:B)|z(*:Z)q)/g },
-              '/ A/ B/', 'B/' ],
+              'x/ A/ B/', 'B/' ],
             [ 'scalar m//g',
               sub { my $s = 'abzz'; 1 while $s =~ /(?{$see->()})(?:a(*:A)|b(*:B))/g },
-              '/', '/1' ],
+              'x/ A/ B/', '/1' ],
             [ 's///g',
               sub { (my $s = 'abzz') =~ s/(?{$see->()})(?:a(*:A)|b(*:B))/-/g },
-              '/ A/ B/', 'B/' ],
+              'x/ A/ B/', 'B/' ],
             [ 's///ge',
               sub { (my $s = 'abzz') =~ s/(?{$see->()})(?:a(*:A)|b(*:B))/lc $&/ge },
-              '/ A/ B/', 'B/' ],
+              'x/ A/ B/', 'B/' ],
             [ 's/// on a number',
               sub { (my $s = 12) =~ s/(?{$see->()})1(*:y)/3/ },
-              '/', 'y/' ],
+              'x/', 'y/' ],
             [ 'split',
               sub { my @got = split /(?{$see->()})(?:a(*:A)|b(*:B))/, 'xaybzz' },
-              '/ A/ B/', 'B/' ],
+              'x/ A/ B/', 'B/' ],
         );
 
         $check->(@cases);
 
         # A pattern returned by (??{ }) can have a verb when the pattern
-        # around it has none. $REGMARK is then cleared when the first such
-        # pattern is entered, once in the whole operation.
+        # around it has none. Entering it does not change the variables.
         @cases = (
             [ 'an abandoned pattern',
               sub { 'ab' =~ /\A(?:(??{'a(*:M)q'})|(?{$see->()})ab)/ },
-              '/', '1/' ],
+              'x/', '1/' ],
             [ 'a failed match',
               sub { 'ab' =~ /\A(?:(??{'a(*:M)q'})|(?{$see->()})a[qr])/ },
-              '/', '/M' ],
+              'x/', '/M' ],
+            [ 'a returned verb without a name',
+              sub { 'ab' =~ /\A(??{'a(*PRUNE)'})(?{$see->()})b/ },
+              'x/', '1/' ],
             [ 'no verb in the returned pattern',
               sub { 'ab' =~ /\A(?:(??{'aq'})|(?{$see->()})ab)/ },
               'x/', 'x/' ],
@@ -2385,7 +2390,7 @@ PROG
             [ 'list m//g, a verb in the second search',
               sub { my @got = 'ab' =~ /(??{$calls++ ? '(*:B)q' : 'a'})
                                       |(?{$see->()})[q]/gx },
-              '/', '/' ],
+              'x/', 'x/' ],
             [ 's///g, verbs in both searches',
               sub { (my $s = 'ab') =~ s/(??{$calls++ ? '(*:B)q' : 'a(*:A)'})
                                        |(?{$see->()})[q]/-/gx },
@@ -2397,7 +2402,7 @@ PROG
             [ 's///ge, a verb in the second search',
               sub { (my $s = 'ab') =~ s/(??{$calls++ ? '(*:B)q' : 'a'})
                                        |(?{$see->()})[q]/lc $&/gex },
-              '/', '/' ],
+              'x/', 'x/' ],
             [ 's///ge, a verb in the first and third searches',
               sub { (my $s = 'abc')
                         =~ s/(??{('a(*:A)', 'b', '(*:C)q')[$calls++] || 'q'})
@@ -2643,18 +2648,16 @@ PROG
     }
 
     {
-        # Entering a returned pattern that has a verb clears $REGMARK, even
-        # if the block made the pattern from it. When that pattern fails, the
-        # block runs again at the next start and sees the variable as it is
-        # now, so it returns an empty pattern. This is intended. Earlier
-        # versions kept the value until the end of the match, and matched
-        # the b at offset 2.
+        # A block can make a pattern with a verb from the old mark. Entering
+        # that pattern does not change the variable, so the block returns the
+        # same pattern at every start.
         our ($REGMARK, $REGERROR);
         local ($REGMARK, $REGERROR) = 'b(*:Q)';
         my @seen;
         ok('aab' =~ /(??{ push @seen, $REGMARK; $REGMARK })/, 'a pattern with a verb in $REGMARK');
-        is("$-[0]-$+[0]", '1-1', '... is gone at the second start');
-        is(join('|', @seen), 'b(*:Q)|', '... as the block sees');
+        is("$-[0]-$+[0]", '2-3', '... is the same at each start');
+        is(join('|', @seen), join('|', ('b(*:Q)') x 3), '... as the block sees');
+        is($REGMARK, 'Q', '... and has the new name after the match');
     }
 
     {
