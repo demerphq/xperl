@@ -3901,6 +3901,10 @@ a(?!(?1))b(?(DEFINE)(b\Kc))	ab	y	$-[0]:$+[0]	0:2	-	or in a negative lookahead
 ((?<=(?:a|(?1)))b)	ab	c	-	Lookbehind longer than 255 not implemented	-	nor in an alternative
 ((?<=(?<=(?1))a)b)	ab	c	-	Lookbehind longer than 255 not implemented	-	nor in a lookbehind in the lookbehind
 ((?(?<=(?1))a|b))	ab	c	-	Lookbehind longer than 255 not implemented	-	nor as a condition
+(a(?(DEFINE)(?<=(?2))))(?(DEFINE)((?<=(?1))))	a	c	-	Lookbehind longer than 255 not implemented	-	nor through a lookbehind in a group it calls
+(a(?(DEFINE)(?<=(?2))))(?(DEFINE)((?(?<=(?1))a|b)))	a	c	-	Lookbehind longer than 255 not implemented	-	nor through a condition in such a group
+(a(?(DEFINE)(?<=(?2))))(?(DEFINE)((?=(?1))))	a	y	$&	a	-	a lookahead in such a group does not count
+(a(?(DEFINE)(?<=(?2))))(?(DEFINE)((?(?=(?1))a|b)))	a	y	$&	a	-	nor does one that is a condition
 (?|((?<=(?1))b)|(a))	ab	c	-	Lookbehind longer than 255 not implemented	-	nor in the leftmost group of a branch reset
 (?|(a)|((?<=(?1))b))	cb	n	-	-	-	in another alternative the call goes to a different group
 (a)|((?<=(?1))b)	cb	n	-	-	-	a lookbehind can call a group beside it

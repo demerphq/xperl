@@ -4784,7 +4784,9 @@ S_warn_ignored_keeps(pTHX_ RExC_state_t *pRExC_state)
 
 /* Refuse a lookbehind that can call a group it is in, directly or through
  * other calls, since its text then has no greatest length. A call in a
- * lookaround or a (?(DEFINE)...) inside it adds no text and does not count.
+ * lookahead or a (?(DEFINE)...) inside it adds no text and does not count.
+ * One in a nested lookbehind does, wherever that lookbehind is reached, since
+ * it can lead back to this one.
  *
  * This needs the program as it was parsed, before the optimizer changes any
  * nodes. iirex_check_lookbehinds() does the same for iirex. */
@@ -4816,7 +4818,9 @@ S_check_lookbehind_calls(pTHX_ RExC_state_t *pRExC_state)
         Zero(called, RExC_total_parens, bool);
         for (;;) {
             while (scan < end) {
-                if (OP(scan) == IFMATCH || OP(scan) == UNLESSM) {
+                if (   (OP(scan) == IFMATCH || OP(scan) == UNLESSM)
+                    && !IS_LOOKBEHIND(scan))
+                {
                     scan = regnext(scan);
                     continue;
                 }

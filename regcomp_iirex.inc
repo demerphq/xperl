@@ -225,8 +225,8 @@ S_iirex_note_group_uses(pTHX_ RExC_state_t *pRExC_state)
 
 /* Refuse a lookbehind that can call a group it is in, or that has a
  * backreference or a (??{ }) in its body or in a group that it calls. A
- * count of {0} makes no difference. What is inside a lookaround or a
- * definition adds no text. See check_lookbehind_calls(). */
+ * count of {0} makes no difference. What is inside a lookahead or a
+ * definition does not count. See check_lookbehind_calls(). */
 static void
 S_iirex_check_lookbehinds(pTHX_ RExC_state_t *pRExC_state)
 {
@@ -253,7 +253,7 @@ S_iirex_check_lookbehinds(pTHX_ RExC_state_t *pRExC_state)
         for (;;) {
             while (id < end) {
                 const iirex_node *node = tree->nodes[id];
-                if (node->kind == NU_ASSERTION
+                if ((node->kind == NU_ASSERTION && !iirex_is_lookbehind(node))
                     || (node->kind == NU_CONDITIONAL
                         && IIREX_REF(node).predicate == NU_DEFINE))
                 {
